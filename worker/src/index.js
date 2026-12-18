@@ -71,8 +71,12 @@ function validateFields(body, includeStatus = false, entryId = null, requireAuth
   const urlKey = url ? `url:${url}|${category}` : `no-url:${entryId || crypto.randomUUID()}`;
   const result = { title, url, urlKey, author, category, psp1000 };
   if (includeStatus) {
-    if (body.status !== "pending" && body.status !== "approved") throw new Error("Invalid entry status.");
-    result.status = body.status;
+    // New admin UI sends an explicit verification flag. Accept the old status
+    // field during a staggered frontend rollout, mapping it to the same state.
+    if (typeof body.verified === "boolean") result.verified = body.verified;
+    else if (body.status === "approved") result.verified = true;
+    else if (body.status === "pending") result.verified = false;
+    else throw new Error("Choose whether this entry is verified.");
   }
   return result;
 }
@@ -111,28 +115,33 @@ async function checkRateLimit(db, request, action, maxHits, windowSeconds) {
   return Number(row?.hits || 0) <= maxHits;
 }
 
-function serialize(row) {
-  return {
+function serialize(row, includePrivate = false) {
+  const entry = {
     id: row.id,
     title: row.title || row.url || "",
     url: row.url || "",
     author: row.author,
     category: row.category,
     psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
-    status: row.status,
     added: row.added
   };
+  // The verification flag is deliberately omitted from the public API payload.
+  if (includePrivate) {
+    entry.verified = Number(row.verified) === 1;
+    entry.status = row.status;
+  }
+  return entry;
 }
 
-async function getEntries(db, pendingFirst = false) {
-  const ordering = pendingFirst
-    ? "CASE status WHEN 'pending' THEN 0 ELSE 1 END, added DESC, id DESC"
-    : "CASE status WHEN 'approved' THEN 0 ELSE 1 END, CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
+async function getEntries(db, includePrivate = false) {
+  const ordering = includePrivate
+    ? "verified ASC, added DESC, id DESC"
+    : "CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
   const result = await db.prepare(`
-    SELECT id, title, url, author, category, psp1000, status, added
+    SELECT id, title, url, author, category, psp1000, status, verified, added
     FROM entries ORDER BY ${ordering}
   `).all();
-  return (result.results || []).map(serialize);
+  return (result.results || []).map((row) => serialize(row, includePrivate));
 }
 
 async function requireAdmin(request, env) {
@@ -156,8 +165,8 @@ async function handleSubmit(request, env) {
   const fields = validateFields(body, false, null, true);
   try {
     const result = await env.DB.prepare(`
-      INSERT INTO entries (title, url, url_key, author, category, psp1000, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'pending')
+      INSERT INTO entries (title, url, url_key, author, category, psp1000, status, verified)
+      VALUES (?, ?, ?, ?, ?, ?, 'approved', 0)
     `).bind(
       fields.title,
       fields.url,
@@ -201,7 +210,7 @@ async function handleAdminUpdate(request, env, id) {
   try {
     const result = await env.DB.prepare(`
       UPDATE entries
-      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = ?
+      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = 'approved', verified = ?
       WHERE id = ?
     `).bind(
       fields.title,
@@ -210,7 +219,7 @@ async function handleAdminUpdate(request, env, id) {
       fields.author,
       fields.category,
       fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
-      fields.status,
+      fields.verified ? 1 : 0,
       id
     ).run();
     if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
@@ -267,7 +276,7 @@ export default {
       return await route(request, env);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
-      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
+      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }
   }

@@ -11,12 +11,16 @@ CREATE TABLE IF NOT EXISTS entries (
     'wip', 'recreations', 'wip_recreations', 'abandoned'
   )),
   psp1000 INTEGER NULL CHECK (psp1000 IS NULL OR psp1000 IN (0, 1)),
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('pending', 'approved')),
+  verified INTEGER NOT NULL DEFAULT 1 CHECK (verified IN (0, 1)),
   added TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d', 'now'))
 );
 
 CREATE INDEX IF NOT EXISTS entries_status_category_added
   ON entries (status, category, added, id);
+
+CREATE INDEX IF NOT EXISTS entries_verified_category_added
+  ON entries (verified, category, added, id);
 
 -- Rate-limit keys are hashes of the source IP, action and time bucket.
 -- Raw visitor IP addresses are not stored.

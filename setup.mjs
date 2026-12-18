@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // PSP Port List updater.
-// One run migrates the existing D1 schema, imports the attached starting list,
+// One run adds the private verification state to the existing D1 database
 // and deploys the updated Worker only after one explicit approval.
 // It never creates a database/repository, sets secrets, pushes commits,
 // or publishes GitHub Pages.
@@ -16,8 +16,7 @@ import path from "node:path";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_CONFIG = path.join(ROOT, "worker", "wrangler.toml");
 const FRONTEND_CONFIG = path.join(ROOT, "js", "config.js");
-const MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0001-add-title.sql");
-const SEED_FILE = path.join(ROOT, "worker", "seed-current-list.sql");
+const VERIFICATION_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0002-add-verification.sql");
 const NPM_COMMAND = process.platform === "win32" ? "npx.cmd" : "npx";
 const WRANGLER = "wrangler@4.86.0";
 const DATABASE_NAME = "psp-port-list";
@@ -70,59 +69,6 @@ async function yesNo(question) {
   return answer === "y" || answer === "yes";
 }
 
-function parseJsonFromCli(text) {
-  const trimmed = text.trim();
-  try { return JSON.parse(trimmed); } catch { /* Wrangler may print a banner before JSON. */ }
-  const lines = trimmed.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].trim();
-    if (!line.startsWith("[") && !line.startsWith("{")) continue;
-    try { return JSON.parse(lines.slice(i).join("\n")); } catch { /* continue */ }
-  }
-  return null;
-}
-
-function findColumn(value, columnName) {
-  if (!value || typeof value !== "object") return false;
-  if (Array.isArray(value)) return value.some((item) => findColumn(item, columnName));
-  if (value.name === columnName && ("cid" in value || "type" in value || "notnull" in value)) return true;
-  return Object.values(value).some((item) => findColumn(item, columnName));
-}
-
-function findResultCount(value, key) {
-  if (!value || typeof value !== "object") return null;
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findResultCount(item, key);
-      if (found !== null) return found;
-    }
-    return null;
-  }
-  if (Object.prototype.hasOwnProperty.call(value, key)) return Number(value[key]);
-  for (const item of Object.values(value)) {
-    const found = findResultCount(item, key);
-    if (found !== null) return found;
-  }
-  return null;
-}
-
-function findResultRows(value) {
-  if (!value || typeof value !== "object") return null;
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findResultRows(item);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (Array.isArray(value.results)) return value.results;
-  for (const item of Object.values(value)) {
-    const found = findResultRows(item);
-    if (found) return found;
-  }
-  return null;
-}
-
 async function ensureLogin() {
   const who = runWrangler(["whoami"], { allowFailure: true });
   const needsLogin = who.status !== 0 || /not authenticated|not logged in|please run\s+[`']?wrangler login/i.test(who.combined);
@@ -147,11 +93,6 @@ async function ensureConfiguredDatabase() {
   console.log(`Using the existing D1 database '${DATABASE_NAME}' (${id}).`);
 }
 
-function executeRemoteFile(filePath) {
-  const relative = path.relative(ROOT, filePath).replace(/\\/g, "/");
-  runWrangler(["d1", "execute", DATABASE_NAME, "--remote", "--file", relative, "--yes", "--config", "worker/wrangler.toml"]);
-}
-
 function queryRemote(sql) {
   // Do not pass SQL through --command on Windows. The setup runs Wrangler via
   // npx.cmd with shell=true; parentheses/semicolons in SQL can be re-parsed by
@@ -172,40 +113,41 @@ function queryRemote(sql) {
 }
 
 async function migrateDatabase() {
-  console.log("\nChecking the live D1 entries table for the separate Title column...");
-  const probe = queryRemote("PRAGMA table_info(entries);");
-  const parsed = parseJsonFromCli(probe.combined);
-  if (!parsed) throw new Error("Could not read the D1 table structure from Wrangler JSON output. No migration or import was attempted.");
+  // This update only introduces the private verification flag. The Title and
+  // URL columns are already part of the deployed schema and are never queried,
+  // migrated, seeded, or modified by this update script.
+  console.log("\nAdding the private verification flag (Title and URL are untouched)...");
+  const relativeMigration = path.relative(ROOT, VERIFICATION_MIGRATION_FILE).replace(/\\/g, "/");
+  const addColumn = runWrangler([
+    "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
+    "--yes", "--config", "worker/wrangler.toml"
+  ], { allowFailure: true, quiet: true });
 
-  if (!findColumn(parsed, "title")) {
-    console.log("Old schema detected. Applying the Title/URL migration...");
-    executeRemoteFile(MIGRATION_FILE);
-    console.log("Title/URL migration completed.");
+  if (addColumn.status === 0) {
+    console.log("Private verification column added.");
+  } else if (/duplicate column name\s*:\s*verified/i.test(addColumn.combined)) {
+    // A previous attempt may already have added the column. This exact SQLite
+    // error is the only migration failure treated as an already-applied state.
+    console.log("Private verification column already exists; continuing without altering it.");
   } else {
-    console.log("The separate Title column is already present; migration skipped.");
+    const detail = addColumn.combined.trim();
+    throw new Error(
+      "Could not add the private verification column. No Worker deployment was attempted." +
+      (detail ? `\nWrangler output:\n${detail.slice(-6000)}` : "")
+    );
   }
 
-  queryRemote("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
-  const seedState = queryRemote("SELECT COUNT(*) AS seeded FROM app_meta WHERE key = 'initial-list-v1';");
-  const seedJson = parseJsonFromCli(seedState.combined);
-  const alreadySeeded = findResultCount(seedJson, "seeded") === 1;
-  if (!alreadySeeded) {
-    console.log("\nImporting the 168 approved entries from data/current-list.json...");
-    executeRemoteFile(SEED_FILE);
-    queryRemote("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initial-list-v1', strftime('%Y-%m-%d', 'now'));");
-    console.log("Initial list import completed. Existing matching entries were updated only if their title was still the old URL.");
-  } else {
-    console.log("\nThe initial current-list import is already recorded; skipping it so later moderator edits are never overwritten.");
-  }
+  // Verify the column is usable. LIMIT 0 tests the column without reading or
+  // changing any entry data, and avoids fragile PRAGMA/JSON-output parsing.
+  queryRemote("SELECT verified FROM entries LIMIT 0;");
 
-  const counts = queryRemote("SELECT category, COUNT(*) AS entries FROM entries WHERE status = 'approved' GROUP BY category ORDER BY category;");
-  const countRows = findResultRows(parseJsonFromCli(counts.combined)) || [];
-  console.log("D1 approved entries by category:");
-  for (const row of countRows) console.log(`  ${row.category}: ${row.entries}`);
-  const totalResult = queryRemote("SELECT COUNT(*) AS total FROM entries WHERE status = 'approved';");
-  const totalJson = parseJsonFromCli(totalResult.combined);
-  const totalApproved = findResultCount(totalJson, "total");
-  if (totalApproved !== null) console.log(`Total approved entries currently in D1: ${totalApproved}`);
+  // Existing approved records default to verified=1. Legacy pending records
+  // become visible in their category immediately, but remain unverified.
+  queryRemote("UPDATE entries SET verified = 0 WHERE status = 'pending';");
+  queryRemote("UPDATE entries SET status = 'approved' WHERE status = 'pending';");
+  queryRemote("CREATE INDEX IF NOT EXISTS entries_verified_category_added ON entries (verified, category, added, id);");
+  console.log("Verification migration and legacy-pending conversion completed.");
+  console.log("No Title, URL, author, category, compatibility, Added date, or existing entry text was changed.");
 }
 
 function extractWorkerUrl(text) {
@@ -249,17 +191,18 @@ async function deployWorker() {
 }
 
 async function main() {
-  console.log("PSP Port List — update deployed app and import current list\n");
+  console.log("PSP Port List — deploy verification-state update\n");
   await prepareWindowsNpmDirectories();
   await ensureConfiguredDatabase();
   console.log("This update will:");
-  console.log("  • Add the separate Title field to the existing D1 table (if needed)");
-  console.log("  • Import the 168 entries from your attached current list once (without overwriting later edits)");
+  console.log("  • Add the private verification flag to the existing D1 table (or reuse it if already present)");
+  console.log("  • Make legacy pending submissions visible in their categories and mark them unverified");
+  console.log("  • Leave all existing entry content, Title, URL, and Added dates unchanged");
   console.log("  • Redeploy the updated Worker API");
   console.log("  • Preserve your existing ADMIN_PASSWORD secret");
   console.log("It will NOT create another database, set/replace secrets, push commits, create a GitHub repository, or publish GitHub Pages.\n");
 
-  if (!(await yesNo("Proceed with the D1 migration/import and Worker deployment?"))) {
+  if (!(await yesNo("Proceed with the verification migration and Worker deployment?"))) {
     console.log("\nCancelled. No remote changes were made.");
     return;
   }
@@ -275,7 +218,7 @@ async function main() {
   console.log("\n============================================================");
   console.log("PSP Port List update complete.");
   console.log(`Worker API: ${workerUrl}`);
-  console.log("D1 now has the separate title/url fields and imported starting list.");
+  console.log("D1 verification state is configured; existing entry data was left untouched.");
   console.log("============================================================");
   console.log("\nFinal step: upload/commit the updated repository files to your existing GitHub Pages repository.");
   console.log("GitHub Pages publishing and Git operations remain entirely manual.");

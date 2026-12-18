@@ -19,7 +19,7 @@
       <div>
         <p class="eyebrow">Private controls</p>
         <h1>Moderation</h1>
-        <p class="subtitle">Edit, approve, move, or delete entries.</p>
+        <p class="subtitle">Verify, edit, or delete entries.</p>
       </div>
       <a class="text-link" href="index.html">← Public list</a>
     </div>
@@ -43,15 +43,19 @@
       <section class="admin-entries-section">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">All records</p>
-            <h2>Manage entries</h2>
+            <p class="eyebrow">Private review</p>
+            <h2>Entries awaiting verification</h2>
           </div>
           <div class="header-actions">
             <button id="refresh-button" class="button secondary" type="button">Refresh</button>
             <button id="logout-button" class="button secondary" type="button">Log out</button>
           </div>
         </div>
-        <p class="muted">Edit any field, change its category, approve or return it to the public queue, or permanently delete it. Editing never changes the original Added date.</p>
+        <p class="muted">New submissions appear in their category immediately. They are privately marked as unverified until you review them. Verify, edit, or delete them here; switch to All entries to manage the rest.</p>
+        <div class="admin-filter" role="group" aria-label="Filter entries">
+          <button id="filter-unverified" class="button secondary small active" type="button" aria-pressed="true">Needs verification (0)</button>
+          <button id="filter-all" class="button secondary small" type="button" aria-pressed="false">All entries</button>
+        </div>
         <div id="admin-message" class="notice hidden" role="status"></div>
         <div id="admin-entries" class="admin-entries"></div>
       </section>
@@ -59,11 +63,11 @@
       <section class="panel export-panel">
         <div class="panel-heading">
           <div>
-            <p class="eyebrow">Approved entries only</p>
+            <p class="eyebrow">Verified entries only</p>
             <h2>Reddit export</h2>
           </div>
         </div>
-        <p class="muted">Copy the full approved category list in the original three-column Reddit format.</p>
+        <p class="muted">Copy the full verified category list in the original three-column Reddit format. Unverified submissions are excluded.</p>
         <div class="export-actions">
           <button id="copy-reddit" class="button primary" type="button">Copy Reddit Markdown</button>
         </div>

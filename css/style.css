@@ -132,10 +132,14 @@ td:first-child { min-width: 250px; overflow-wrap: anywhere; }
 .export-panel .panel-heading { align-items: center; }
 .admin-entries-section { margin-top: 30px; }
 .admin-entries { display: grid; gap: 13px; margin-top: 16px; }
+.admin-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0 4px; }
+.admin-filter .button.active { border-color: var(--accent); background: var(--surface-2); color: var(--text); }
+.unverified-state { color: var(--warning, #a56a00); }
+.verified-state { color: var(--success, #23844d); }
 .admin-entry { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .admin-entry-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .admin-entry-date { color: var(--muted); font-size: .82rem; white-space: nowrap; }
-.admin-entry-fields { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(190px, 1.8fr) minmax(130px, 1fr) minmax(125px, .8fr) minmax(165px, 1.1fr) minmax(120px, .8fr); gap: 11px; }
+.admin-entry-fields { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(190px, 1.8fr) minmax(130px, 1fr) minmax(125px, .8fr) minmax(165px, 1.1fr); gap: 11px; }
 .admin-entry-fields .field { font-size: .78rem; }
 .admin-entry-fields input, .admin-entry-fields select { padding: 8px 9px; font-size: .86rem; }
 .admin-entry-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

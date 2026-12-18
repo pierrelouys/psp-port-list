@@ -191,15 +191,13 @@
 
   function renderBoard(data) {
     const rows = Array.isArray(data) ? data : [];
-    const approved = rows.filter((entry) => entry.status === "approved");
-    const pending = rows.filter((entry) => entry.status === "pending");
     CATEGORIES.forEach((category) => {
-      const entries = approved.filter((entry) => entry.category === category.id);
+      // Unverified submissions are intentionally shown in the public category
+      // table. Their verification flag is never rendered or exposed in the UI.
+      const entries = rows.filter((entry) => entry.category === category.id);
       const holder = document.querySelector(`[data-category-table="${category.id}"]`);
       holder.replaceChildren(makeTable(entries, "No entries in this category yet."));
     });
-    byId("queue-count").textContent = `${pending.length} pending`;
-    byId("public-queue").replaceChildren(makeTable(pending, "The moderation queue is empty."));
     byId("loading").classList.add("hidden");
   }
 
@@ -246,7 +244,7 @@
         await window.PSP_API.submit(body);
         form.reset();
         form.elements.category.value = "";
-        setMessage(message, "Submitted. It is now visible in the public moderation queue.", "success");
+        setMessage(message, "Submitted. It now appears in its category and is awaiting moderator verification.", "success");
         await loadBoard();
       } catch (error) {
         setMessage(message, error.message, "error");

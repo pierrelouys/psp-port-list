@@ -59,10 +59,7 @@
     { value: "true", label: "Yes (✔️)" },
     { value: "false", label: "No (❌)" }
   ];
-  const statusOptions = [
-    { value: "pending", label: "Pending" },
-    { value: "approved", label: "Approved" }
-  ];
+  let entryFilter = "unverified";
 
   function showAdminNotice(message, type) {
     const notice = byId("admin-message");
@@ -71,20 +68,20 @@
     notice.classList.remove("hidden");
   }
 
-  function entryBody(inputs, statusOverride) {
+  function entryBody(inputs, verifiedOverride, entry) {
     return {
       title: inputs.title.value.trim(),
       url: inputs.url.value.trim(),
       author: inputs.author.value.trim(),
       psp1000: inputs.psp.value === "null" ? null : inputs.psp.value === "true",
       category: inputs.category.value,
-      status: statusOverride || inputs.status.value
+      verified: verifiedOverride === null ? entry.verified === true : verifiedOverride
     };
   }
 
-  async function changeEntry(entry, inputs, statusOverride, successMessage) {
+  async function changeEntry(entry, inputs, verifiedOverride, successMessage) {
     try {
-      await window.PSP_API.updateEntry(entry.id, entryBody(inputs, statusOverride), moderatorPassword);
+      await window.PSP_API.updateEntry(entry.id, entryBody(inputs, verifiedOverride, entry), moderatorPassword);
       await loadEntries();
       showAdminNotice(successMessage, "success");
     } catch (error) {
@@ -95,21 +92,35 @@
   function renderEntries() {
     const container = byId("admin-entries");
     container.replaceChildren();
-    if (!entries.length) {
+    const unverifiedCount = entries.filter((entry) => entry.verified !== true).length;
+    byId("filter-unverified").textContent = `Needs verification (${unverifiedCount})`;
+    byId("filter-unverified").classList.toggle("active", entryFilter === "unverified");
+    byId("filter-all").classList.toggle("active", entryFilter === "all");
+    byId("filter-unverified").setAttribute("aria-pressed", String(entryFilter === "unverified"));
+    byId("filter-all").setAttribute("aria-pressed", String(entryFilter === "all"));
+
+    const visibleEntries = (entryFilter === "unverified"
+      ? entries.filter((entry) => entry.verified !== true)
+      : entries).slice();
+
+    if (!visibleEntries.length) {
       const empty = document.createElement("div");
       empty.className = "empty-admin";
-      empty.textContent = "There are no submissions or approved entries yet.";
+      empty.textContent = entryFilter === "unverified"
+        ? "Nothing is waiting for verification. New submissions will appear here."
+        : "There are no entries yet.";
       container.append(empty);
       return;
     }
 
-    entries.forEach((entry) => {
+    visibleEntries.forEach((entry) => {
       const card = document.createElement("article");
       card.className = "admin-entry";
       const top = document.createElement("div");
       top.className = "admin-entry-top";
       const state = document.createElement("strong");
-      state.textContent = entry.status === "pending" ? "Pending submission" : "Approved entry";
+      state.textContent = entry.verified === true ? "Verified" : "Needs verification";
+      state.className = entry.verified === true ? "verified-state" : "unverified-state";
       const date = document.createElement("span");
       date.className = "admin-entry-date";
       date.textContent = `Added ${entry.added || "—"}`;
@@ -119,19 +130,17 @@
       fields.className = "admin-entry-fields";
       const title = createInput(entry.title || entry.url, "text", 200, true);
       const url = createInput(entry.url, "url", 2048, false);
-      const author = createInput(entry.author, "text", 120);
+      const author = createInput(entry.author, "text", 120, true);
       const psp = createSelect(pspOptions, entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null");
       const category = createSelect(categoryOptions, entry.category);
-      const status = createSelect(statusOptions, entry.status);
       fields.append(
         createField("Title", title),
         createField("URL (optional)", url),
         createField("Author", author),
         createField("PSP-1000", psp),
-        createField("Category", category),
-        createField("Status", status)
+        createField("Category", category)
       );
-      const inputs = { title, url, author, psp, category, status };
+      const inputs = { title, url, author, psp, category };
 
       const actions = document.createElement("div");
       actions.className = "admin-entry-actions";
@@ -141,19 +150,19 @@
       save.textContent = "Save changes";
       save.addEventListener("click", async () => {
         save.disabled = true;
-        await changeEntry(entry, inputs, null, "Entry updated. Its original Added date was preserved.");
+        await changeEntry(entry, inputs, null, "Entry updated. Its original Added date and verification state were preserved.");
         save.disabled = false;
       });
 
-      const quickStatus = document.createElement("button");
-      quickStatus.type = "button";
-      quickStatus.className = "button secondary small";
-      quickStatus.textContent = entry.status === "pending" ? "Approve" : "Move to queue";
-      quickStatus.addEventListener("click", async () => {
-        quickStatus.disabled = true;
-        const next = entry.status === "pending" ? "approved" : "pending";
-        await changeEntry(entry, inputs, next, next === "approved" ? "Entry approved." : "Entry moved back to the public queue.");
-        quickStatus.disabled = false;
+      const verify = document.createElement("button");
+      verify.type = "button";
+      verify.className = "button secondary small";
+      verify.textContent = entry.verified === true ? "Mark unverified" : "Mark verified";
+      verify.addEventListener("click", async () => {
+        verify.disabled = true;
+        const next = entry.verified !== true;
+        await changeEntry(entry, inputs, next, next ? "Entry verified and included in the Reddit export." : "Entry marked as unverified.");
+        verify.disabled = false;
       });
 
       const remove = document.createElement("button");
@@ -174,7 +183,7 @@
         }
       });
 
-      actions.append(save, quickStatus, remove);
+      actions.append(save, verify, remove);
       card.append(top, fields, actions);
       container.append(card);
     });
@@ -197,7 +206,7 @@
   }
 
   function makeMarkdown() {
-    const approved = entries.filter((entry) => entry.status === "approved");
+    const approved = entries.filter((entry) => entry.verified === true);
     const lines = [];
     CATEGORIES.forEach((category) => {
       lines.push(`### ${category.name}`, "");
@@ -250,6 +259,15 @@
     } finally {
       button.disabled = false;
     }
+  });
+
+  byId("filter-unverified").addEventListener("click", () => {
+    entryFilter = "unverified";
+    renderEntries();
+  });
+  byId("filter-all").addEventListener("click", () => {
+    entryFilter = "all";
+    renderEntries();
   });
 
   byId("logout-button").addEventListener("click", () => {
