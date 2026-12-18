@@ -26,6 +26,10 @@ button { cursor: pointer; }
 .site-header { padding: 38px 0 24px; border-bottom: 1px solid var(--border); background: #141a22; }
 .compact-header { padding-block: 27px; }
 .header-line, .panel-heading, .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+.header-actions .admin-link { padding: 0 0 0 5px; }
+.header-export-message { min-height: 0; text-align: right; }
+.header-export-message:empty { display: none; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 6px; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; letter-spacing: -0.035em; }
 h2 { margin-bottom: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; }
@@ -43,6 +47,7 @@ h2 { margin-bottom: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2;
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .field { display: flex; flex-direction: column; min-width: 0; gap: 7px; color: var(--muted); font-size: .9rem; }
 .field > span, .field legend { color: var(--text); font-weight: 650; }
+.field-hint { color: var(--muted); font-size: .78rem; font-weight: 400; }
 .field-wide { grid-column: 1 / -1; }
 input[type="text"], input[type="url"], input[type="password"], select {
   width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px;
@@ -73,7 +78,8 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .section-description, .muted { color: var(--muted); }
 .section-description { margin-bottom: 14px; }
 .category-block { margin: 28px 0 0; scroll-margin-top: 16px; }
-.category-block h2 { margin-bottom: 12px; }
+.category-block h2 { margin-bottom: 6px; }
+.category-description { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -101,27 +107,32 @@ td:first-child { min-width: 250px; overflow-wrap: anywhere; }
 .admin-entry { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .admin-entry-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .admin-entry-date { color: var(--muted); font-size: .82rem; white-space: nowrap; }
-.admin-entry-fields { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(140px, 1fr) minmax(145px, .8fr) minmax(180px, 1.2fr) minmax(130px, .8fr); gap: 11px; }
+.admin-entry-fields { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(190px, 1.8fr) minmax(130px, 1fr) minmax(125px, .8fr) minmax(165px, 1.1fr) minmax(120px, .8fr); gap: 11px; }
 .admin-entry-fields .field { font-size: .78rem; }
 .admin-entry-fields input, .admin-entry-fields select { padding: 8px 9px; font-size: .86rem; }
 .admin-entry-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .empty-admin { padding: 20px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); text-align: center; }
 
+@media (max-width: 1000px) {
+  .admin-entry-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 780px) {
   .admin-entry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-entry-fields .field:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .container { width: min(100% - 24px, 1120px); }
   .site-header { padding-top: 27px; }
-  .header-line { align-items: flex-start; }
+  .header-line { align-items: flex-start; flex-direction: column; }
+  .header-actions { justify-content: flex-start; }
   .header-line .text-link { font-size: .88rem; }
   .panel { padding: 16px; }
   .form-grid { grid-template-columns: 1fr; }
   .field-wide { grid-column: auto; }
   .panel-heading { align-items: flex-start; }
   .admin-entry-fields { grid-template-columns: 1fr; }
-  .admin-entry-fields .field:first-child { grid-column: auto; }
+  .header-actions { align-items: stretch; }
+  .header-actions .button { width: 100%; }
+  .header-actions .admin-link { padding: 4px 0; }
   .site-footer { flex-direction: column; }
   th, td { padding: 9px 10px; }
 }

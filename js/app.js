@@ -2,19 +2,22 @@
   "use strict";
 
   const CATEGORIES = [
-    { id: "tier1", name: "Tier 1: All-in-one" },
-    { id: "tier2", name: "Tier 2: Drag and Drop" },
-    { id: "tier3", name: "Tier 3: Conversion Required" },
-    { id: "tier4", name: "Tier 4: Compile It Yourself" },
-    { id: "tier5", name: "Tier 5: Forbidden" },
-    { id: "wip", name: "Work in Progress" },
-    { id: "recreations", name: "Not Quite Ports (Recreations)" },
-    { id: "wip_recreations", name: "WIP Recreations" },
-    { id: "abandoned", name: "Abandoned / Dormant" }
+    { id: "tier1", name: "Tier 1: All-in-one", description: "Just copy to your memory stick and play." },
+    { id: "tier2", name: "Tier 2: Drag and Drop", description: "Copy the EBOOT and add any required asset folders." },
+    { id: "tier3", name: "Tier 3: Conversion Required", description: "Requires a PC to repack or convert original assets." },
+    { id: "tier4", name: "Tier 4: Compile It Yourself", description: "Requires setting up the pspdev toolchain." },
+    { id: "tier5", name: "Tier 5: Forbidden", description: "Cannot be listed here because the release contains game assets. Google is your friend." },
+    { id: "wip", name: "Work in Progress", description: "No public release yet." },
+    { id: "recreations", name: "Not Quite Ports (Recreations)", description: "Custom engines or fan remakes built from scratch." },
+    { id: "wip_recreations", name: "WIP Recreations", description: "" },
+    { id: "abandoned", name: "Abandoned / Dormant", description: "No updates in a long time without a release, or the repo was deleted." }
   ];
 
   const byId = (id) => document.getElementById(id);
+  let boardEntries = [];
+
   const pspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "—";
+  const markdownPspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "?";
   const dateValue = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "—";
 
   function makeCell(text, className) {
@@ -51,13 +54,18 @@
       entries.forEach((entry) => {
         const row = document.createElement("tr");
         const titleCell = document.createElement("td");
-        const link = document.createElement("a");
-        link.className = "url-link";
-        link.href = entry.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = entry.url;
-        titleCell.append(link);
+        const title = String(entry.title || entry.url || "Untitled");
+        if (entry.url) {
+          const link = document.createElement("a");
+          link.className = "url-link";
+          link.href = entry.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = title;
+          titleCell.append(link);
+        } else {
+          titleCell.textContent = title;
+        }
         row.append(titleCell);
         row.append(makeCell(entry.author || "—"));
         row.append(makeCell(pspValue(entry.psp1000), "status-cell"));
@@ -93,13 +101,67 @@
       heading.textContent = category.name;
       const tableHolder = document.createElement("div");
       tableHolder.dataset.categoryTable = category.id;
-      section.append(heading, tableHolder);
+      section.append(heading);
+      if (category.description) {
+        const description = document.createElement("p");
+        description.className = "category-description";
+        description.textContent = category.description;
+        section.append(description);
+      }
+      section.append(tableHolder);
       content.append(section);
     });
   }
 
+  function escapeMarkdownCell(value) {
+    return String(value ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
+  }
+
+  function markdownTitle(entry) {
+    const title = escapeMarkdownCell(entry.title || entry.url || "Untitled");
+    if (!entry.url) return title;
+    const destination = String(entry.url).replace(/\\/g, "%5C").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\|/g, "%7C").replace(/ /g, "%20");
+    return `[${title}](${destination})`;
+  }
+
+  function makeMarkdown(includeAdded) {
+    const approved = boardEntries.filter((entry) => entry.status === "approved");
+    const lines = [];
+    CATEGORIES.forEach((category) => {
+      lines.push(`### ${category.name}`, "");
+      if (category.description) lines.push(category.description, "");
+      lines.push(includeAdded
+        ? "| Title | Author | PSP-1000 | Added |"
+        : "| Title | Author | PSP-1000 |",
+        includeAdded ? "|---|---|---|---|" : "|---|---|---|");
+      approved.filter((entry) => entry.category === category.id).forEach((entry) => {
+        const cells = [markdownTitle(entry), escapeMarkdownCell(entry.author), markdownPspValue(entry.psp1000)];
+        if (includeAdded) cells.push(escapeMarkdownCell(entry.added));
+        lines.push(`| ${cells.join(" | ")} |`);
+      });
+      lines.push("");
+    });
+    lines.push("### More resources", "", "- [PSP page on OpenPortsGames](https://openportsgames.com/en/console/playstation-portable/)");
+    return lines.join("\n").trim() + "\n";
+  }
+
+  async function copyMarkdown(includeAdded) {
+    const message = byId("public-export-message");
+    try {
+      await navigator.clipboard.writeText(makeMarkdown(includeAdded));
+      message.textContent = includeAdded ? "Markdown with Added date copied." : "Reddit Markdown copied to clipboard.";
+      message.className = "form-message header-export-message success";
+    } catch (error) {
+      message.textContent = `Could not copy Markdown: ${error.message}`;
+      message.className = "form-message header-export-message error";
+    }
+  }
+
   function renderBoard(data) {
     const rows = Array.isArray(data) ? data : [];
+    boardEntries = rows;
+    byId("copy-public-markdown").disabled = false;
+    byId("copy-public-markdown-date").disabled = false;
     const approved = rows.filter((entry) => entry.status === "approved");
     const pending = rows.filter((entry) => entry.status === "pending");
     CATEGORIES.forEach((category) => {
@@ -144,6 +206,7 @@
       submit.disabled = true;
       setMessage(message, "Submitting…", "");
       const body = {
+        title: form.elements.title.value.trim(),
         url: form.elements.url.value.trim(),
         author: form.elements.author.value.trim(),
         category: form.elements.category.value,
@@ -167,6 +230,8 @@
   function start() {
     setupSections();
     setupSubmission();
+    byId("copy-public-markdown").addEventListener("click", () => copyMarkdown(false));
+    byId("copy-public-markdown-date").addEventListener("click", () => copyMarkdown(true));
     loadBoard();
   }
 

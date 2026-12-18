@@ -2,7 +2,8 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  url TEXT NOT NULL,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
   url_key TEXT NOT NULL UNIQUE,
   author TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL CHECK (category IN (
@@ -15,7 +16,7 @@ CREATE TABLE IF NOT EXISTS entries (
 );
 
 CREATE INDEX IF NOT EXISTS entries_status_category_added
-  ON entries (status, category, added, url);
+  ON entries (status, category, added, id);
 
 -- Rate-limit keys are hashes of the source IP, action and time bucket.
 -- Raw visitor IP addresses are not stored.
@@ -26,3 +27,9 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 
 CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits (expires_at);
+
+-- Tracks one-time seed imports without coupling them to the application data.
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

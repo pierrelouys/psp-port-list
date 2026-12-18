@@ -2,15 +2,15 @@
   "use strict";
 
   const CATEGORIES = [
-    { id: "tier1", name: "Tier 1: All-in-one" },
-    { id: "tier2", name: "Tier 2: Drag and Drop" },
-    { id: "tier3", name: "Tier 3: Conversion Required" },
-    { id: "tier4", name: "Tier 4: Compile It Yourself" },
-    { id: "tier5", name: "Tier 5: Forbidden" },
-    { id: "wip", name: "Work in Progress" },
-    { id: "recreations", name: "Not Quite Ports (Recreations)" },
-    { id: "wip_recreations", name: "WIP Recreations" },
-    { id: "abandoned", name: "Abandoned / Dormant" }
+    { id: "tier1", name: "Tier 1: All-in-one", description: "Just copy to your memory stick and play." },
+    { id: "tier2", name: "Tier 2: Drag and Drop", description: "Copy the EBOOT and add any required asset folders." },
+    { id: "tier3", name: "Tier 3: Conversion Required", description: "Requires a PC to repack or convert original assets." },
+    { id: "tier4", name: "Tier 4: Compile It Yourself", description: "Requires setting up the pspdev toolchain." },
+    { id: "tier5", name: "Tier 5: Forbidden", description: "Cannot be listed here because the release contains game assets. Google is your friend." },
+    { id: "wip", name: "Work in Progress", description: "No public release yet." },
+    { id: "recreations", name: "Not Quite Ports (Recreations)", description: "Custom engines or fan remakes built from scratch." },
+    { id: "wip_recreations", name: "WIP Recreations", description: "" },
+    { id: "abandoned", name: "Abandoned / Dormant", description: "No updates in a long time without a release, or the repo was deleted." }
   ];
 
   const byId = (id) => document.getElementById(id);
@@ -32,12 +32,12 @@
     return label;
   }
 
-  function createInput(value, type = "text", maxLength = 120) {
+  function createInput(value, type = "text", maxLength = 200, required = false) {
     const input = document.createElement("input");
     input.type = type;
     input.value = value || "";
     input.maxLength = maxLength;
-    if (type === "url") input.required = true;
+    input.required = required;
     return input;
   }
 
@@ -71,8 +71,9 @@
     notice.classList.remove("hidden");
   }
 
-  function entryBody(entry, inputs, statusOverride) {
+  function entryBody(inputs, statusOverride) {
     return {
+      title: inputs.title.value.trim(),
       url: inputs.url.value.trim(),
       author: inputs.author.value.trim(),
       psp1000: inputs.psp.value === "null" ? null : inputs.psp.value === "true",
@@ -83,7 +84,7 @@
 
   async function changeEntry(entry, inputs, statusOverride, successMessage) {
     try {
-      await window.PSP_API.updateEntry(entry.id, entryBody(entry, inputs, statusOverride), moderatorPassword);
+      await window.PSP_API.updateEntry(entry.id, entryBody(inputs, statusOverride), moderatorPassword);
       await loadEntries();
       showAdminNotice(successMessage, "success");
     } catch (error) {
@@ -116,19 +117,21 @@
 
       const fields = document.createElement("div");
       fields.className = "admin-entry-fields";
-      const url = createInput(entry.url, "url", 2048);
+      const title = createInput(entry.title || entry.url, "text", 200, true);
+      const url = createInput(entry.url, "url", 2048, false);
       const author = createInput(entry.author, "text", 120);
       const psp = createSelect(pspOptions, entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null");
       const category = createSelect(categoryOptions, entry.category);
       const status = createSelect(statusOptions, entry.status);
       fields.append(
-        createField("Title / URL", url),
+        createField("Title", title),
+        createField("URL (optional)", url),
         createField("Author", author),
         createField("PSP-1000", psp),
         createField("Category", category),
         createField("Status", status)
       );
-      const inputs = { url, author, psp, category, status };
+      const inputs = { title, url, author, psp, category, status };
 
       const actions = document.createElement("div");
       actions.className = "admin-entry-actions";
@@ -186,9 +189,10 @@
     return String(value ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
   }
 
-  function markdownLink(url) {
-    const label = markdownCell(url);
-    const destination = String(url).replace(/[()\\]/g, "");
+  function markdownTitle(entry) {
+    const label = markdownCell(entry.title || entry.url || "Untitled");
+    if (!entry.url) return label;
+    const destination = String(entry.url).replace(/\\/g, "%5C").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\|/g, "%7C").replace(/ /g, "%20");
     return `[${label}](${destination})`;
   }
 
@@ -196,29 +200,28 @@
     const approved = entries.filter((entry) => entry.status === "approved");
     const lines = [];
     CATEGORIES.forEach((category) => {
-      lines.push(`## ${category.name}`, "");
+      lines.push(`### ${category.name}`, "");
+      if (category.description) lines.push(category.description, "");
       lines.push(includeAdded
         ? "| Title | Author | PSP-1000 | Added |"
-        : "| Title | Author | PSP-1000 |");
-      lines.push(includeAdded ? "|---|---|---|---|" : "|---|---|---|");
-      const rows = approved
-        .filter((entry) => entry.category === category.id)
-        .sort((a, b) => String(a.added).localeCompare(String(b.added)) || String(a.url).localeCompare(String(b.url)));
-      rows.forEach((entry) => {
-        const psp = entry.psp1000 === true ? "✔️" : entry.psp1000 === false ? "❌" : "—";
-        const cells = [markdownLink(entry.url), markdownCell(entry.author), psp];
+        : "| Title | Author | PSP-1000 |",
+        includeAdded ? "|---|---|---|---|" : "|---|---|---|");
+      approved.filter((entry) => entry.category === category.id).forEach((entry) => {
+        const psp = entry.psp1000 === true ? "✔️" : entry.psp1000 === false ? "❌" : "?";
+        const cells = [markdownTitle(entry), markdownCell(entry.author), psp];
         if (includeAdded) cells.push(markdownCell(entry.added));
         lines.push(`| ${cells.join(" | ")} |`);
       });
       lines.push("");
     });
+    lines.push("### More resources", "", "- [PSP page on OpenPortsGames](https://openportsgames.com/en/console/playstation-portable/)");
     return lines.join("\n").trim() + "\n";
   }
 
   async function copyMarkdown(includeAdded) {
     try {
       await navigator.clipboard.writeText(makeMarkdown(includeAdded));
-      setMessage("export-message", includeAdded ? "Markdown with Added date copied." : "Reddit Markdown copied.", "success");
+      setMessage("export-message", includeAdded ? "Markdown with Added date copied." : "Reddit Markdown copied to clipboard.", "success");
     } catch (error) {
       setMessage("export-message", `Could not copy to clipboard: ${error.message}`, "error");
     }

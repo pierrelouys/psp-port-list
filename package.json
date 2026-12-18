@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "node setup.mjs"
+    "setup": "node setup.mjs",
+    "update": "node setup.mjs"
   },
   "engines": {
     "node": ">=20.3.0"

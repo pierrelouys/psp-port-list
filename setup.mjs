@@ -1,33 +1,49 @@
 import { spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-// PSP Port List setup/resume script.
-// Safe to rerun: reuses the already-created D1 database and existing Worker URL.
-// It never creates a GitHub repository, pushes commits, or publishes GitHub Pages.
+// PSP Port List updater.
+// One run migrates the existing D1 schema, imports the attached starting list,
+// and deploys the updated Worker only after one explicit approval.
+// It never creates a database/repository, sets secrets, pushes commits,
+// or publishes GitHub Pages.
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_CONFIG = path.join(ROOT, "worker", "wrangler.toml");
 const FRONTEND_CONFIG = path.join(ROOT, "js", "config.js");
+const MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0001-add-title.sql");
+const SEED_FILE = path.join(ROOT, "worker", "seed-current-list.sql");
 const NPM_COMMAND = process.platform === "win32" ? "npx.cmd" : "npx";
 const WRANGLER = "wrangler@4.86.0";
 const DATABASE_NAME = "psp-port-list";
-const WORKER_NAME = "psp-port-list-api";
 let npmEnv = process.env;
 const rl = createInterface({ input, output });
 
-function versionAtLeast(actual, minimum) {
-  const a = actual.split(".").map(Number);
-  const b = minimum.split(".").map(Number);
-  for (let i = 0; i < 3; i += 1) {
-    if ((a[i] || 0) > (b[i] || 0)) return true;
-    if ((a[i] || 0) < (b[i] || 0)) return false;
+function runWrangler(args, { interactive = false, allowFailure = false, quiet = false } = {}) {
+  const result = spawnSync(NPM_COMMAND, ["--yes", WRANGLER, ...args], {
+    cwd: ROOT,
+    env: npmEnv,
+    encoding: interactive ? undefined : "utf8",
+    stdio: interactive ? "inherit" : ["inherit", "pipe", "pipe"],
+    shell: process.platform === "win32",
+    windowsHide: false
+  });
+  if (result.error) throw result.error;
+  const stdout = interactive ? "" : (result.stdout || "");
+  const stderr = interactive ? "" : (result.stderr || "");
+  if (!interactive && stdout && !quiet) process.stdout.write(stdout);
+  if (!interactive && stderr && !quiet) process.stderr.write(stderr);
+  if (result.status !== 0 && !allowFailure) {
+    const detail = [stdout, stderr].filter(Boolean).join("\n").trim();
+    const diagnostic = detail ? `\nWrangler output:\n${detail.slice(-6000)}` : "\nWrangler returned a non-zero exit code without diagnostic output.";
+    throw new Error(`Wrangler command failed (exit ${result.status}): ${args.join(" ")}${diagnostic}`);
   }
-  return true;
+  return { status: result.status, stdout, stderr, combined: `${stdout}\n${stderr}` };
 }
 
 async function prepareWindowsNpmDirectories() {
@@ -49,83 +65,62 @@ async function prepareWindowsNpmDirectories() {
   console.log(`Prepared npm cache:  ${cache}`);
 }
 
-function runWrangler(args, { interactive = false, allowFailure = false } = {}) {
-  const result = spawnSync(NPM_COMMAND, ["--yes", WRANGLER, ...args], {
-    cwd: ROOT,
-    env: npmEnv,
-    encoding: interactive ? undefined : "utf8",
-    stdio: interactive ? "inherit" : ["inherit", "pipe", "pipe"],
-    shell: process.platform === "win32",
-    windowsHide: false
-  });
-  if (result.error) throw result.error;
-  const stdout = interactive ? "" : (result.stdout || "");
-  const stderr = interactive ? "" : (result.stderr || "");
-  if (!interactive && stdout) process.stdout.write(stdout);
-  if (!interactive && stderr) process.stderr.write(stderr);
-  if (result.status !== 0 && !allowFailure) {
-    throw new Error(`Wrangler command failed: ${args.join(" ")}`);
-  }
-  return { status: result.status, stdout, stderr, combined: `${stdout}\n${stderr}` };
-}
-
-async function yesNo(question, defaultYes = false) {
-  const suffix = defaultYes ? "[Y/n] " : "[y/N] ";
-  const answer = (await rl.question(`${question} ${suffix}`)).trim().toLowerCase();
-  if (!answer) return defaultYes;
+async function yesNo(question) {
+  const answer = (await rl.question(`${question} [y/N] `)).trim().toLowerCase();
   return answer === "y" || answer === "yes";
-}
-
-function isDatabaseId(value) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || "");
 }
 
 function parseJsonFromCli(text) {
   const trimmed = text.trim();
-  try { return JSON.parse(trimmed); } catch { /* Wrangler may print its banner before JSON. */ }
+  try { return JSON.parse(trimmed); } catch { /* Wrangler may print a banner before JSON. */ }
   const lines = trimmed.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i].trim();
     if (!line.startsWith("[") && !line.startsWith("{")) continue;
-    const candidate = lines.slice(i).join("\n");
-    try { return JSON.parse(candidate); } catch { /* keep looking */ }
+    try { return JSON.parse(lines.slice(i).join("\n")); } catch { /* continue */ }
   }
   return null;
 }
 
-function findNamedDatabase(value, wantedName) {
+function findColumn(value, columnName) {
+  if (!value || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some((item) => findColumn(item, columnName));
+  if (value.name === columnName && ("cid" in value || "type" in value || "notnull" in value)) return true;
+  return Object.values(value).some((item) => findColumn(item, columnName));
+}
+
+function findResultCount(value, key) {
   if (!value || typeof value !== "object") return null;
   if (Array.isArray(value)) {
     for (const item of value) {
-      const found = findNamedDatabase(item, wantedName);
+      const found = findResultCount(item, key);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+  if (Object.prototype.hasOwnProperty.call(value, key)) return Number(value[key]);
+  for (const item of Object.values(value)) {
+    const found = findResultCount(item, key);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+function findResultRows(value) {
+  if (!value || typeof value !== "object") return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findResultRows(item);
       if (found) return found;
     }
     return null;
   }
-  const name = value.name ?? value.database_name ?? value.databaseName;
-  const id = value.uuid ?? value.id ?? value.database_id ?? value.databaseId;
-  if (typeof name === "string" && name.toLowerCase() === wantedName.toLowerCase() && isDatabaseId(id)) {
-    return id;
-  }
-  for (const child of Object.values(value)) {
-    const found = findNamedDatabase(child, wantedName);
+  if (Array.isArray(value.results)) return value.results;
+  for (const item of Object.values(value)) {
+    const found = findResultRows(item);
     if (found) return found;
   }
   return null;
-}
-
-async function readWorkerConfig() {
-  return await readFile(WORKER_CONFIG, "utf8");
-}
-
-async function saveDatabaseId(databaseId) {
-  let config = await readWorkerConfig();
-  const line = /^database_id\s*=\s*["'][^"']*["']\s*$/m;
-  if (!line.test(config)) {
-    throw new Error("Could not find database_id in worker/wrangler.toml.");
-  }
-  config = config.replace(line, `database_id = "${databaseId}"`);
-  await writeFile(WORKER_CONFIG, config, "utf8");
 }
 
 async function ensureLogin() {
@@ -135,7 +130,6 @@ async function ensureLogin() {
 
   console.log("\nCloudflare login is required. Opening the normal browser-based Wrangler login now.");
   runWrangler(["login"], { interactive: true });
-
   const verified = runWrangler(["whoami"], { allowFailure: true });
   const stillUnauthenticated = verified.status !== 0 || /not authenticated|not logged in|please run\s+[`']?wrangler login/i.test(verified.combined);
   if (stillUnauthenticated) {
@@ -146,28 +140,72 @@ async function ensureLogin() {
   return true;
 }
 
-async function resolveExistingDatabaseId() {
-  const config = await readWorkerConfig();
-  const match = config.match(/^database_id\s*=\s*["']([^"']+)["']/m);
-  const configuredId = match?.[1] || "";
-  if (isDatabaseId(configuredId)) {
-    console.log(`\nReusing the configured D1 database: ${DATABASE_NAME} (${configuredId})`);
-    return configuredId;
+async function ensureConfiguredDatabase() {
+  const config = await readFile(WORKER_CONFIG, "utf8");
+  const id = config.match(/^database_id\s*=\s*["']([0-9a-f-]{36})["']/mi)?.[1];
+  if (!id) throw new Error("worker/wrangler.toml has no configured D1 database_id. I stopped without creating a database.");
+  console.log(`Using the existing D1 database '${DATABASE_NAME}' (${id}).`);
+}
+
+function executeRemoteFile(filePath) {
+  const relative = path.relative(ROOT, filePath).replace(/\\/g, "/");
+  runWrangler(["d1", "execute", DATABASE_NAME, "--remote", "--file", relative, "--yes", "--config", "worker/wrangler.toml"]);
+}
+
+function queryRemote(sql) {
+  // Do not pass SQL through --command on Windows. The setup runs Wrangler via
+  // npx.cmd with shell=true; parentheses/semicolons in SQL can be re-parsed by
+  // cmd.exe instead of arriving as one --command argument. D1 already supports
+  // --file (used for migrations/imports), so route every metadata/read query
+  // through a short-lived .sql file as well.
+  const relativeFile = `worker/.setup-query-${process.pid}.sql`;
+  const absoluteFile = path.join(ROOT, relativeFile);
+  writeFileSync(absoluteFile, `${sql.trim().replace(/;?\s*$/, ";")}\n`, "utf8");
+  try {
+    return runWrangler([
+      "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeFile,
+      "--json", "--yes", "--config", "worker/wrangler.toml"
+    ], { quiet: true });
+  } finally {
+    try { unlinkSync(absoluteFile); } catch { /* Ignore cleanup errors; the next run uses a new PID. */ }
+  }
+}
+
+async function migrateDatabase() {
+  console.log("\nChecking the live D1 entries table for the separate Title column...");
+  const probe = queryRemote("PRAGMA table_info(entries);");
+  const parsed = parseJsonFromCli(probe.combined);
+  if (!parsed) throw new Error("Could not read the D1 table structure from Wrangler JSON output. No migration or import was attempted.");
+
+  if (!findColumn(parsed, "title")) {
+    console.log("Old schema detected. Applying the Title/URL migration...");
+    executeRemoteFile(MIGRATION_FILE);
+    console.log("Title/URL migration completed.");
+  } else {
+    console.log("The separate Title column is already present; migration skipped.");
   }
 
-  console.log(`\nThe local config has no D1 ID. Looking up the existing '${DATABASE_NAME}' database in your Cloudflare account (no database will be created).`);
-  const listed = runWrangler(["d1", "list", "--json"], { allowFailure: true });
-  if (listed.status !== 0) {
-    throw new Error("Could not list your D1 databases. Check the Cloudflare login, then rerun this script.");
+  queryRemote("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);");
+  const seedState = queryRemote("SELECT COUNT(*) AS seeded FROM app_meta WHERE key = 'initial-list-v1';");
+  const seedJson = parseJsonFromCli(seedState.combined);
+  const alreadySeeded = findResultCount(seedJson, "seeded") === 1;
+  if (!alreadySeeded) {
+    console.log("\nImporting the 168 approved entries from data/current-list.json...");
+    executeRemoteFile(SEED_FILE);
+    queryRemote("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initial-list-v1', strftime('%Y-%m-%d', 'now'));");
+    console.log("Initial list import completed. Existing matching entries were updated only if their title was still the old URL.");
+  } else {
+    console.log("\nThe initial current-list import is already recorded; skipping it so later moderator edits are never overwritten.");
   }
-  const data = parseJsonFromCli(listed.combined);
-  const databaseId = findNamedDatabase(data, DATABASE_NAME);
-  if (!databaseId) {
-    throw new Error(`Could not find an existing D1 database named '${DATABASE_NAME}'. I stopped rather than creating a duplicate. Your database and schema are not deleted or changed.`);
-  }
-  await saveDatabaseId(databaseId);
-  console.log(`Recovered and saved the existing D1 database ID: ${databaseId}`);
-  return databaseId;
+
+  const counts = queryRemote("SELECT category, COUNT(*) AS entries FROM entries WHERE status = 'approved' GROUP BY category ORDER BY category;");
+  const countRows = findResultRows(parseJsonFromCli(counts.combined)) || [];
+  console.log("D1 approved entries by category:");
+  for (const row of countRows) console.log(`  ${row.category}: ${row.entries}`);
+  const totalResult = queryRemote("SELECT COUNT(*) AS total FROM entries WHERE status = 'approved';");
+  const totalJson = parseJsonFromCli(totalResult.combined);
+  const totalApproved = findResultCount(totalJson, "total");
+  if (totalApproved !== null) console.log(`Total approved entries currently in D1: ${totalApproved}`);
 }
 
 function extractWorkerUrl(text) {
@@ -187,99 +225,66 @@ async function saveWorkerUrl(url) {
   if (!/window\.PSP_API_BASE\s*=/.test(source)) {
     throw new Error("The Worker deployed, but js/config.js has no window.PSP_API_BASE setting.");
   }
-  source = source.replace(
-    /window\.PSP_API_BASE\s*=\s*["'][^"']*["'];?/,
-    `window.PSP_API_BASE = "${url}";`
-  );
+  source = source.replace(/window\.PSP_API_BASE\s*=\s*["'][^"']*["'];?/, `window.PSP_API_BASE = "${url}";`);
   await writeFile(FRONTEND_CONFIG, source, "utf8");
-  console.log(`Saved the Worker URL in js/config.js: ${url}`);
+  console.log(`Saved Worker URL in js/config.js: ${url}`);
 }
 
 async function deployWorker() {
-  const existingUrl = await getConfiguredWorkerUrl();
-  const action = existingUrl
-    ? `A Worker URL is already configured (${existingUrl}). Redeploy the API code and then set/update the admin password?`
-    : "Deploy the API Worker and then set the moderator password?";
-
-  console.log("\nThe D1 database and schema are already in place; this run will NOT create another database or rerun the schema.");
-  console.log("Approval covers the Cloudflare Worker deployment and setting ADMIN_PASSWORD.");
-  console.log("Wrangler's secret upload creates and deploys a second Worker version after the initial code deployment.");
-  console.log("No GitHub repository, commits, pushes, or GitHub Pages publication will be performed.");
-  if (!(await yesNo(action))) {
-    console.log("\nCancelled. No Worker deployment was started.");
-    return null;
-  }
-
-  let workerUrl = existingUrl;
-  if (!existingUrl) {
-    console.log("\nDeploying the API Worker...");
-    const deployed = runWrangler(["deploy", "--config", "worker/wrangler.toml"], { allowFailure: true });
-    if (deployed.status !== 0) {
-      throw new Error("Worker deployment failed. The existing D1 database is unchanged. Fix the deployment error and rerun node setup.mjs.");
-    }
+  console.log("\nDeploying the updated API Worker (existing ADMIN_PASSWORD secret is preserved)...");
+  const deployed = runWrangler(["deploy", "--config", "worker/wrangler.toml"]);
+  let workerUrl = await getConfiguredWorkerUrl();
+  if (!workerUrl) {
     workerUrl = extractWorkerUrl(deployed.combined);
-    if (!workerUrl) {
-      throw new Error("Worker deployment returned success, but the workers.dev URL could not be detected. The Worker may exist; copy its workers.dev URL from the output, set it in js/config.js, and rerun this script.");
-    }
+    if (!workerUrl) throw new Error("Worker deployment succeeded, but I could not detect the workers.dev URL. Set it in js/config.js before publishing GitHub Pages.");
     await saveWorkerUrl(workerUrl);
-  } else {
-    console.log("\nReusing the existing Worker URL; skipping duplicate code deployment.");
   }
 
-  console.log("\nNow set the ADMIN_PASSWORD secret. Wrangler will securely prompt for it (input is masked).");
-  runWrangler(["secret", "put", "ADMIN_PASSWORD", "--config", "worker/wrangler.toml"], { interactive: true });
-
-  console.log("\nChecking the deployed API health endpoint...");
-  try {
-    const result = await fetch(`${workerUrl}/api/health`, { signal: AbortSignal.timeout(12000) });
-    const body = await result.json();
-    if (!result.ok || body?.ok !== true) {
-      console.warn(`Health check returned HTTP ${result.status}. The Worker deployment completed, but verify ${workerUrl}/api/health in a browser.`);
-    } else {
-      console.log("API health check passed.");
-    }
-  } catch (error) {
-    console.warn(`Could not complete the automatic health check (${error.message}). Check ${workerUrl}/api/health in a browser.`);
-  }
-
+  console.log("\nChecking the API health endpoint...");
+  const result = await fetch(`${workerUrl}/api/health`, { signal: AbortSignal.timeout(15000) });
+  const body = await result.json().catch(() => ({}));
+  if (!result.ok || body?.ok !== true) throw new Error(`Worker deployed, but health check returned HTTP ${result.status}. Check ${workerUrl}/api/health.`);
+  console.log("API health check passed.");
   return workerUrl;
 }
 
 async function main() {
-  console.log("PSP Port List — resume setup and deploy API\n");
+  console.log("PSP Port List — update deployed app and import current list\n");
   await prepareWindowsNpmDirectories();
+  await ensureConfiguredDatabase();
+  console.log("This update will:");
+  console.log("  • Add the separate Title field to the existing D1 table (if needed)");
+  console.log("  • Import the 168 entries from your attached current list once (without overwriting later edits)");
+  console.log("  • Redeploy the updated Worker API");
+  console.log("  • Preserve your existing ADMIN_PASSWORD secret");
+  console.log("It will NOT create another database, set/replace secrets, push commits, create a GitHub repository, or publish GitHub Pages.\n");
 
-  const nodeVersion = process.versions.node;
-  if (!versionAtLeast(nodeVersion, "20.3.0")) {
-    throw new Error(`Wrangler ${WRANGLER} requires Node.js 20.3.0 or newer; detected v${nodeVersion}.`);
+  if (!(await yesNo("Proceed with the D1 migration/import and Worker deployment?"))) {
+    console.log("\nCancelled. No remote changes were made.");
+    return;
   }
-  console.log(`Using Node.js v${nodeVersion} and pinned ${WRANGLER}.`);
-  console.log("This script resumes the D1 setup already completed, deploys the Worker only after your approval, configures the admin secret, and writes the Worker URL into js/config.js.");
-  console.log("It never publishes GitHub Pages, creates a GitHub repository, pushes commits, or deploys without your approval.\n");
 
   if (!(await ensureLogin())) {
     process.exitCode = 1;
     return;
   }
 
-  await resolveExistingDatabaseId();
+  await migrateDatabase();
   const workerUrl = await deployWorker();
-  if (!workerUrl) return;
 
   console.log("\n============================================================");
-  console.log("Cloudflare API setup complete.");
+  console.log("PSP Port List update complete.");
   console.log(`Worker API: ${workerUrl}`);
-  console.log("js/config.js has been updated automatically.");
-  console.log("D1 was reused; no duplicate database was created.");
+  console.log("D1 now has the separate title/url fields and imported starting list.");
   console.log("============================================================");
-  console.log("\nRemaining task: publish the project files through your existing GitHub Pages repository.");
-  console.log("Upload/commit the project contents, including the updated js/config.js. GitHub Pages publication remains under your manual control.");
+  console.log("\nFinal step: upload/commit the updated repository files to your existing GitHub Pages repository.");
+  console.log("GitHub Pages publishing and Git operations remain entirely manual.");
 }
 
 try {
   await main();
 } catch (error) {
-  console.error(`\nSetup stopped: ${error.message}`);
+  console.error(`\nUpdate stopped: ${error.message}`);
   process.exitCode = 1;
 } finally {
   rl.close();

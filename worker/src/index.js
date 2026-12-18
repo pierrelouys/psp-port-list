@@ -33,6 +33,7 @@ async function readJson(request) {
 }
 
 function normalizeUrl(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return "";
   if (typeof value !== "string") throw new Error("Enter a valid http:// or https:// URL.");
   const text = value.trim();
   if (text.length < 8 || text.length > 2048) throw new Error("URL must be between 8 and 2048 characters.");
@@ -42,23 +43,32 @@ function normalizeUrl(value) {
   } catch {
     throw new Error("Enter a valid http:// or https:// URL.");
   }
-  if (!(["http:", "https:"].includes(parsed.protocol)) || !parsed.hostname || parsed.username || parsed.password) {
+  if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
     throw new Error("Only ordinary http:// and https:// URLs are accepted.");
   }
   return parsed.href;
 }
 
-function validateFields(body, includeStatus = false) {
+function validateFields(body, includeStatus = false, entryId = null) {
+  // Backward compatibility: old public forms sent only a URL. New forms send
+  // separate title and URL values; an old submission temporarily uses its URL
+  // as the title until GitHub Pages is updated.
+  const title = typeof body.title === "string" ? body.title.trim() : (entryId ? "" : String(body.url || "").trim());
   const url = normalizeUrl(body.url);
   const author = typeof body.author === "string" ? body.author.trim() : "";
   const category = body.category;
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
+  if (!title) throw new Error("Enter a title.");
+  if (title.length > 200) throw new Error("Title must be 200 characters or fewer.");
   if (author.length > 120) throw new Error("Author must be 120 characters or fewer.");
   if (!CATEGORIES.has(category)) throw new Error("Select one of the listed categories.");
   if (psp1000 !== null && psp1000 !== true && psp1000 !== false) {
     throw new Error("PSP-1000 compatibility must be Yes, No, or not set.");
   }
-  const result = { url, urlKey: url, author, category, psp1000 };
+  // Duplicate URLs are prevented within the same category, but the same source
+  // may legitimately appear in multiple categories in the maintained list.
+  const urlKey = url ? `url:${url}|${category}` : `no-url:${entryId || crypto.randomUUID()}`;
+  const result = { title, url, urlKey, author, category, psp1000 };
   if (includeStatus) {
     if (body.status !== "pending" && body.status !== "approved") throw new Error("Invalid entry status.");
     result.status = body.status;
@@ -103,7 +113,8 @@ async function checkRateLimit(db, request, action, maxHits, windowSeconds) {
 function serialize(row) {
   return {
     id: row.id,
-    url: row.url,
+    title: row.title || row.url || "",
+    url: row.url || "",
     author: row.author,
     category: row.category,
     psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
@@ -117,7 +128,7 @@ async function getEntries(db, pendingFirst = false) {
     ? "CASE status WHEN 'pending' THEN 0 ELSE 1 END, added DESC, id DESC"
     : "CASE status WHEN 'approved' THEN 0 ELSE 1 END, CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
   const result = await db.prepare(`
-    SELECT id, url, author, category, psp1000, status, added
+    SELECT id, title, url, author, category, psp1000, status, added
     FROM entries ORDER BY ${ordering}
   `).all();
   return (result.results || []).map(serialize);
@@ -144,9 +155,10 @@ async function handleSubmit(request, env) {
   const fields = validateFields(body);
   try {
     const result = await env.DB.prepare(`
-      INSERT INTO entries (url, url_key, author, category, psp1000, status)
-      VALUES (?, ?, ?, ?, ?, 'pending')
+      INSERT INTO entries (title, url, url_key, author, category, psp1000, status)
+      VALUES (?, ?, ?, ?, ?, ?, 'pending')
     `).bind(
+      fields.title,
       fields.url,
       fields.urlKey,
       fields.author,
@@ -157,7 +169,7 @@ async function handleSubmit(request, env) {
   } catch (error) {
     const message = String(error?.message || "");
     if (message.includes("UNIQUE") || message.includes("unique")) {
-      return fail(request, "That URL is already listed or awaiting review.", 409);
+      return fail(request, "That URL is already listed in this category or awaiting review.", 409);
     }
     throw error;
   }
@@ -177,13 +189,21 @@ async function handleLogin(request, env) {
 
 async function handleAdminUpdate(request, env, id) {
   const body = await readJson(request);
-  const fields = validateFields(body, true);
+  if (typeof body.title !== "string") {
+    // Keep an old admin page working during the GitHub Pages update without
+    // replacing an existing human-readable title with its URL.
+    const existing = await env.DB.prepare("SELECT title, url FROM entries WHERE id = ?").bind(id).first();
+    if (!existing) return fail(request, "Entry not found.", 404);
+    body.title = existing.title || existing.url || "";
+  }
+  const fields = validateFields(body, true, id);
   try {
     const result = await env.DB.prepare(`
       UPDATE entries
-      SET url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = ?
+      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = ?
       WHERE id = ?
     `).bind(
+      fields.title,
       fields.url,
       fields.urlKey,
       fields.author,
@@ -246,7 +266,7 @@ export default {
       return await route(request, env);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
-      const status = /URL|characters|category|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
+      const status = /URL|title|characters|category|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }
   }
