@@ -40,33 +40,34 @@
     </section>
 
     <div id="admin-panel" class="hidden">
-      <section class="panel export-panel">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">Approved entries only</p>
-            <h2>Markdown export</h2>
-          </div>
-          <button id="logout-button" class="button secondary" type="button">Log out</button>
-        </div>
-        <p class="muted">Copy the full category list for Reddit. The original three-column format is the default; an optional version includes Added.</p>
-        <div class="export-actions">
-          <button id="copy-reddit" class="button primary" type="button">Copy Reddit Markdown (3 columns)</button>
-          <button id="copy-with-date" class="button secondary" type="button">Copy Markdown with Added</button>
-        </div>
-        <p id="export-message" class="form-message" role="status"></p>
-      </section>
-
       <section class="admin-entries-section">
         <div class="section-heading">
           <div>
             <p class="eyebrow">All records</p>
             <h2>Manage entries</h2>
           </div>
-          <button id="refresh-button" class="button secondary" type="button">Refresh</button>
+          <div class="header-actions">
+            <button id="refresh-button" class="button secondary" type="button">Refresh</button>
+            <button id="logout-button" class="button secondary" type="button">Log out</button>
+          </div>
         </div>
         <p class="muted">Edit any field, change its category, approve or return it to the public queue, or permanently delete it. Editing never changes the original Added date.</p>
         <div id="admin-message" class="notice hidden" role="status"></div>
         <div id="admin-entries" class="admin-entries"></div>
+      </section>
+
+      <section class="panel export-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Approved entries only</p>
+            <h2>Reddit export</h2>
+          </div>
+        </div>
+        <p class="muted">Copy the full approved category list in the original three-column Reddit format.</p>
+        <div class="export-actions">
+          <button id="copy-reddit" class="button primary" type="button">Copy Reddit Markdown</button>
+        </div>
+        <p id="export-message" class="form-message" role="status"></p>
       </section>
     </div>
   </main>

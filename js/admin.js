@@ -196,20 +196,16 @@
     return `[${label}](${destination})`;
   }
 
-  function makeMarkdown(includeAdded) {
+  function makeMarkdown() {
     const approved = entries.filter((entry) => entry.status === "approved");
     const lines = [];
     CATEGORIES.forEach((category) => {
       lines.push(`### ${category.name}`, "");
       if (category.description) lines.push(category.description, "");
-      lines.push(includeAdded
-        ? "| Title | Author | PSP-1000 | Added |"
-        : "| Title | Author | PSP-1000 |",
-        includeAdded ? "|---|---|---|---|" : "|---|---|---|");
+      lines.push("| Title | Author | PSP-1000 |", "|---|---|---|");
       approved.filter((entry) => entry.category === category.id).forEach((entry) => {
         const psp = entry.psp1000 === true ? "✔️" : entry.psp1000 === false ? "❌" : "?";
         const cells = [markdownTitle(entry), markdownCell(entry.author), psp];
-        if (includeAdded) cells.push(markdownCell(entry.added));
         lines.push(`| ${cells.join(" | ")} |`);
       });
       lines.push("");
@@ -218,10 +214,10 @@
     return lines.join("\n").trim() + "\n";
   }
 
-  async function copyMarkdown(includeAdded) {
+  async function copyMarkdown() {
     try {
-      await navigator.clipboard.writeText(makeMarkdown(includeAdded));
-      setMessage("export-message", includeAdded ? "Markdown with Added date copied." : "Reddit Markdown copied to clipboard.", "success");
+      await navigator.clipboard.writeText(makeMarkdown());
+      setMessage("export-message", "Reddit Markdown copied to clipboard.", "success");
     } catch (error) {
       setMessage("export-message", `Could not copy to clipboard: ${error.message}`, "error");
     }
@@ -264,6 +260,5 @@
       showAdminNotice(error.message, "error");
     }
   });
-  byId("copy-reddit").addEventListener("click", () => copyMarkdown(false));
-  byId("copy-with-date").addEventListener("click", () => copyMarkdown(true));
+  byId("copy-reddit").addEventListener("click", copyMarkdown);
 })();

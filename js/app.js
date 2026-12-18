@@ -14,10 +14,7 @@
   ];
 
   const byId = (id) => document.getElementById(id);
-  let boardEntries = [];
-
   const pspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "—";
-  const markdownPspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "?";
   const dateValue = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "—";
 
   function makeCell(text, className) {
@@ -174,55 +171,8 @@
     select.value = "";
   }
 
-  function escapeMarkdownCell(value) {
-    return String(value ?? "").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
-  }
-
-  function markdownTitle(entry) {
-    const title = escapeMarkdownCell(entry.title || entry.url || "Untitled");
-    if (!entry.url) return title;
-    const destination = String(entry.url).replace(/\\/g, "%5C").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\|/g, "%7C").replace(/ /g, "%20");
-    return `[${title}](${destination})`;
-  }
-
-  function makeMarkdown(includeAdded) {
-    const approved = boardEntries.filter((entry) => entry.status === "approved");
-    const lines = [];
-    CATEGORIES.forEach((category) => {
-      lines.push(`### ${category.name}`, "");
-      if (category.description) lines.push(category.description, "");
-      lines.push(includeAdded
-        ? "| Title | Author | PSP-1000 | Added |"
-        : "| Title | Author | PSP-1000 |",
-        includeAdded ? "|---|---|---|---|" : "|---|---|---|");
-      approved.filter((entry) => entry.category === category.id).forEach((entry) => {
-        const cells = [markdownTitle(entry), escapeMarkdownCell(entry.author), markdownPspValue(entry.psp1000)];
-        if (includeAdded) cells.push(escapeMarkdownCell(entry.added));
-        lines.push(`| ${cells.join(" | ")} |`);
-      });
-      lines.push("");
-    });
-    lines.push("### More resources", "", "- [PSP page on OpenPortsGames](https://openportsgames.com/en/console/playstation-portable/)");
-    return lines.join("\n").trim() + "\n";
-  }
-
-  async function copyMarkdown(includeAdded) {
-    const message = byId("public-export-message");
-    try {
-      await navigator.clipboard.writeText(makeMarkdown(includeAdded));
-      message.textContent = includeAdded ? "Markdown with Added date copied." : "Reddit Markdown copied to clipboard.";
-      message.className = "form-message header-export-message success";
-    } catch (error) {
-      message.textContent = `Could not copy Markdown: ${error.message}`;
-      message.className = "form-message header-export-message error";
-    }
-  }
-
   function renderBoard(data) {
     const rows = Array.isArray(data) ? data : [];
-    boardEntries = rows;
-    byId("copy-public-markdown").disabled = false;
-    byId("copy-public-markdown-date").disabled = false;
     const approved = rows.filter((entry) => entry.status === "approved");
     const pending = rows.filter((entry) => entry.status === "pending");
     CATEGORIES.forEach((category) => {
@@ -291,8 +241,6 @@
   function start() {
     setupSections();
     setupSubmission();
-    byId("copy-public-markdown").addEventListener("click", () => copyMarkdown(false));
-    byId("copy-public-markdown-date").addEventListener("click", () => copyMarkdown(true));
     loadBoard();
   }
 
