@@ -1,0 +1,28 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL,
+  url_key TEXT NOT NULL UNIQUE,
+  author TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL CHECK (category IN (
+    'tier1', 'tier2', 'tier3', 'tier4', 'tier5',
+    'wip', 'recreations', 'wip_recreations', 'abandoned'
+  )),
+  psp1000 INTEGER NULL CHECK (psp1000 IS NULL OR psp1000 IN (0, 1)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved')),
+  added TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS entries_status_category_added
+  ON entries (status, category, added, url);
+
+-- Rate-limit keys are hashes of the source IP, action and time bucket.
+-- Raw visitor IP addresses are not stored.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  rate_key TEXT PRIMARY KEY,
+  hits INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits (expires_at);

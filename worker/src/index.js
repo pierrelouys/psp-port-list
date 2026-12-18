@@ -1,0 +1,253 @@
+const CATEGORIES = new Set([
+  "tier1", "tier2", "tier3", "tier4", "tier5",
+  "wip", "recreations", "wip_recreations", "abandoned"
+]);
+
+const JSON_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store"
+};
+
+function response(request, body, status = 200) {
+  const headers = new Headers(JSON_HEADERS);
+  headers.set("Access-Control-Allow-Origin", "*");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  headers.set("Access-Control-Max-Age", "86400");
+  headers.set("Vary", "Origin");
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function fail(request, message, status = 400) {
+  return response(request, { error: message }, status);
+}
+
+async function readJson(request) {
+  const raw = await request.text();
+  if (raw.length > 12000) throw new Error("Request body is too large.");
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("Request body must be valid JSON.");
+  }
+}
+
+function normalizeUrl(value) {
+  if (typeof value !== "string") throw new Error("Enter a valid http:// or https:// URL.");
+  const text = value.trim();
+  if (text.length < 8 || text.length > 2048) throw new Error("URL must be between 8 and 2048 characters.");
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw new Error("Enter a valid http:// or https:// URL.");
+  }
+  if (!(["http:", "https:"].includes(parsed.protocol)) || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Only ordinary http:// and https:// URLs are accepted.");
+  }
+  return parsed.href;
+}
+
+function validateFields(body, includeStatus = false) {
+  const url = normalizeUrl(body.url);
+  const author = typeof body.author === "string" ? body.author.trim() : "";
+  const category = body.category;
+  const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
+  if (author.length > 120) throw new Error("Author must be 120 characters or fewer.");
+  if (!CATEGORIES.has(category)) throw new Error("Select one of the listed categories.");
+  if (psp1000 !== null && psp1000 !== true && psp1000 !== false) {
+    throw new Error("PSP-1000 compatibility must be Yes, No, or not set.");
+  }
+  const result = { url, urlKey: url, author, category, psp1000 };
+  if (includeStatus) {
+    if (body.status !== "pending" && body.status !== "approved") throw new Error("Invalid entry status.");
+    result.status = body.status;
+  }
+  return result;
+}
+
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function constantTimeEqual(left, right) {
+  const [a, b] = await Promise.all([sha256Hex(left), sha256Hex(right)]);
+  let difference = 0;
+  for (let index = 0; index < a.length; index += 1) {
+    difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function checkRateLimit(db, request, action, maxHits, windowSeconds) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const now = Math.floor(Date.now() / 1000);
+  const bucket = Math.floor(now / windowSeconds);
+  const key = await sha256Hex(`${ip}|${action}|${bucket}`);
+  const expiresAt = (bucket + 1) * windowSeconds;
+  const row = await db.prepare(`
+    INSERT INTO rate_limits (rate_key, hits, expires_at)
+    VALUES (?, 1, ?)
+    ON CONFLICT(rate_key) DO UPDATE SET hits = hits + 1
+    RETURNING hits
+  `).bind(key, expiresAt).first();
+  // Old hashed counters are periodically removed; no raw IPs are persisted.
+  if (now % 97 < 2) {
+    await db.prepare("DELETE FROM rate_limits WHERE expires_at < ?").bind(now).run();
+  }
+  return Number(row?.hits || 0) <= maxHits;
+}
+
+function serialize(row) {
+  return {
+    id: row.id,
+    url: row.url,
+    author: row.author,
+    category: row.category,
+    psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
+    status: row.status,
+    added: row.added
+  };
+}
+
+async function getEntries(db, pendingFirst = false) {
+  const ordering = pendingFirst
+    ? "CASE status WHEN 'pending' THEN 0 ELSE 1 END, added DESC, id DESC"
+    : "CASE status WHEN 'approved' THEN 0 ELSE 1 END, CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
+  const result = await db.prepare(`
+    SELECT id, url, author, category, psp1000, status, added
+    FROM entries ORDER BY ${ordering}
+  `).all();
+  return (result.results || []).map(serialize);
+}
+
+async function requireAdmin(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const password = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!password || !env.ADMIN_PASSWORD || !(await constantTimeEqual(password, env.ADMIN_PASSWORD))) {
+    return false;
+  }
+  return true;
+}
+
+async function handleSubmit(request, env) {
+  const body = await readJson(request);
+  if (typeof body.website === "string" && body.website.trim() !== "") {
+    // Quietly accept honeypot submissions without storing them.
+    return response(request, { ok: true });
+  }
+  if (!(await checkRateLimit(env.DB, request, "submit", 8, 3600))) {
+    return fail(request, "Too many submissions from this connection. Try again later.", 429);
+  }
+  const fields = validateFields(body);
+  try {
+    const result = await env.DB.prepare(`
+      INSERT INTO entries (url, url_key, author, category, psp1000, status)
+      VALUES (?, ?, ?, ?, ?, 'pending')
+    `).bind(
+      fields.url,
+      fields.urlKey,
+      fields.author,
+      fields.category,
+      fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0)
+    ).run();
+    return response(request, { ok: true, id: result.meta?.last_row_id ?? null }, 201);
+  } catch (error) {
+    const message = String(error?.message || "");
+    if (message.includes("UNIQUE") || message.includes("unique")) {
+      return fail(request, "That URL is already listed or awaiting review.", 409);
+    }
+    throw error;
+  }
+}
+
+async function handleLogin(request, env) {
+  if (!(await checkRateLimit(env.DB, request, "admin-login", 12, 900))) {
+    return fail(request, "Too many login attempts. Try again in 15 minutes.", 429);
+  }
+  const body = await readJson(request);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!password || !env.ADMIN_PASSWORD || !(await constantTimeEqual(password, env.ADMIN_PASSWORD))) {
+    return fail(request, "Incorrect moderator password.", 401);
+  }
+  return response(request, { ok: true });
+}
+
+async function handleAdminUpdate(request, env, id) {
+  const body = await readJson(request);
+  const fields = validateFields(body, true);
+  try {
+    const result = await env.DB.prepare(`
+      UPDATE entries
+      SET url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = ?
+      WHERE id = ?
+    `).bind(
+      fields.url,
+      fields.urlKey,
+      fields.author,
+      fields.category,
+      fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
+      fields.status,
+      id
+    ).run();
+    if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+    // The Added date is intentionally never changed by edits or category moves.
+    return response(request, { ok: true });
+  } catch (error) {
+    const message = String(error?.message || "");
+    if (message.includes("UNIQUE") || message.includes("unique")) {
+      return fail(request, "Another entry already uses that URL.", 409);
+    }
+    throw error;
+  }
+}
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (method === "OPTIONS") return response(request, { ok: true });
+  if (method === "GET" && path === "/api/health") return response(request, { ok: true });
+  if (method === "GET" && path === "/api/entries") {
+    return response(request, await getEntries(env.DB));
+  }
+  if (method === "POST" && path === "/api/submissions") {
+    return await handleSubmit(request, env);
+  }
+  if (method === "POST" && path === "/api/admin/login") {
+    return await handleLogin(request, env);
+  }
+
+  if (path === "/api/admin/entries" && method === "GET") {
+    if (!(await requireAdmin(request, env))) return fail(request, "Unauthorized.", 401);
+    return response(request, await getEntries(env.DB, true));
+  }
+
+  const entryMatch = path.match(/^\/api\/admin\/entries\/(\d+)$/);
+  if (entryMatch && (method === "PATCH" || method === "DELETE")) {
+    if (!(await requireAdmin(request, env))) return fail(request, "Unauthorized.", 401);
+    const id = Number(entryMatch[1]);
+    if (!Number.isSafeInteger(id) || id < 1) return fail(request, "Invalid entry ID.", 400);
+    if (method === "PATCH") return await handleAdminUpdate(request, env, id);
+    const result = await env.DB.prepare("DELETE FROM entries WHERE id = ?").bind(id).run();
+    if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+    return response(request, { ok: true });
+  }
+
+  return fail(request, "Not found.", 404);
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await route(request, env);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unexpected server error.";
+      const status = /URL|characters|category|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
+      return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
+    }
+  }
+};

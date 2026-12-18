@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Community-maintained list of homebrew ports to PSP.">
+  <title>PSP Homebrew Ports</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-line">
+        <div>
+          <p class="eyebrow">Community-maintained directory</p>
+          <h1>PSP Homebrew Ports</h1>
+          <p class="subtitle">Ports, recreations, work in progress, and their PSP-1000 compatibility.</p>
+        </div>
+        <a class="text-link admin-link" href="admin.html">Moderation</a>
+      </div>
+      <nav id="category-nav" class="category-nav" aria-label="Jump to category"></nav>
+    </div>
+  </header>
+
+  <main class="container page-content">
+    <section class="panel submit-panel" aria-labelledby="submit-heading">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Community submissions</p>
+          <h2 id="submit-heading">Submit a port</h2>
+        </div>
+        <span class="tag">No account required</span>
+      </div>
+      <form id="submission-form" class="submission-form">
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span>Title / URL <span class="required">*</span></span>
+            <input name="url" type="url" placeholder="https://…" maxlength="2048" required autocomplete="url">
+          </label>
+          <label class="field">
+            <span>Author</span>
+            <input name="author" type="text" placeholder="Author name" maxlength="120" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Category <span class="required">*</span></span>
+            <select name="category" id="submission-category" required></select>
+          </label>
+          <fieldset class="field field-wide radio-field">
+            <legend>PSP-1000 compatibility</legend>
+            <div class="radio-options">
+              <label><input type="radio" name="psp1000" value="true"> <span>✔️ Yes</span></label>
+              <label><input type="radio" name="psp1000" value="false"> <span>❌ No</span></label>
+              <label><input type="radio" name="psp1000" value="null" checked> <span>Not set</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="form-actions">
+          <button class="button primary" type="submit">Submit for moderation</button>
+          <span id="submission-message" class="form-message" role="status" aria-live="polite"></span>
+        </div>
+        <div class="website-field" aria-hidden="true">
+          <label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+      </form>
+    </section>
+
+    <div id="load-error" class="notice error hidden" role="alert"></div>
+    <div id="loading" class="muted loading-state">Loading the list…</div>
+    <div id="categories"></div>
+
+    <section id="moderation-queue" class="list-section queue-section" aria-labelledby="queue-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Awaiting review</p>
+          <h2 id="queue-heading">Moderation Queue</h2>
+        </div>
+        <span id="queue-count" class="count-tag">0 pending</span>
+      </div>
+      <p class="section-description">New submissions are shown here publicly until approved or deleted by a moderator.</p>
+      <div id="public-queue"></div>
+    </section>
+    <footer class="site-footer">
+      <span>Community-maintained PSP homebrew directory.</span>
+      <a href="admin.html">Moderation</a>
+    </footer>
+  </main>
+</body>
+</html>

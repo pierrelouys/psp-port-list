@@ -1,0 +1,11 @@
+{
+  "name": "psp-homebrew-port-list",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node setup.mjs"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  }
+}
