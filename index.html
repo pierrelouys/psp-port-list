@@ -20,7 +20,6 @@
         <div>
           <p class="eyebrow">Community-maintained directory</p>
           <h1>PSP Homebrew Ports</h1>
-          <p class="subtitle">Ports, recreations, work in progress, and their PSP-1000 compatibility.</p>
         </div>
         <div class="header-actions">
           <a class="text-link admin-link" href="admin.html">Moderation</a>
@@ -31,15 +30,19 @@
   </header>
 
   <main class="container page-content">
-    <section class="panel submit-panel" aria-labelledby="submit-heading">
-      <div class="panel-heading">
-        <div>
-          <p class="eyebrow">Community submissions</p>
-          <h2 id="submit-heading">Submit a port</h2>
-        </div>
-        <span class="tag">No account required</span>
-      </div>
-      <p class="submission-rule"><strong>Copyrighted assets:</strong> Never link to a page or repository that includes copyrighted game assets. For those entries, submit only the title and author and leave the URL blank.</p>
+    <details class="panel submit-panel submit-disclosure" aria-labelledby="submit-heading">
+      <summary class="submit-disclosure-summary">
+        <span class="submit-summary-copy">
+          <span class="eyebrow">Community submissions</span>
+          <span id="submit-heading" class="submit-summary-title">Submit a port</span>
+        </span>
+        <span class="submit-summary-side">
+          <span class="tag">No account required</span>
+          <span class="submit-disclosure-icon" aria-hidden="true">+</span>
+        </span>
+      </summary>
+      <div class="submit-disclosure-content">
+        <p class="submission-rule"><strong>Copyrighted assets:</strong> Never link to a page or repository that includes copyrighted game assets. For those entries, submit only the title and author and leave the URL blank.</p>
       <form id="submission-form" class="submission-form">
         <div class="form-grid">
           <label class="field">
@@ -81,7 +84,8 @@
           <label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
         </div>
       </form>
-    </section>
+      </div>
+    </details>
 
     <div id="load-error" class="notice error hidden" role="alert"></div>
     <div id="loading" class="muted loading-state">Loading the list…</div>

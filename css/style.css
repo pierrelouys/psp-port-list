@@ -41,7 +41,27 @@ h2 { margin-bottom: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2;
 .category-nav a:hover { color: var(--text); border-color: var(--accent); }
 .page-content { padding-top: 28px; padding-bottom: 50px; }
 .panel { padding: 23px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.submit-panel { margin-bottom: 32px; }
+.submit-panel { margin-bottom: 32px; padding: 0; overflow: hidden; }
+.submit-disclosure-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 17px 22px; cursor: pointer; list-style: none; user-select: none;
+  transition: background .15s ease;
+}
+.submit-disclosure-summary::-webkit-details-marker { display: none; }
+.submit-disclosure-summary::marker { content: ""; }
+.submit-disclosure-summary:hover { background: var(--surface-2); }
+.submit-disclosure-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.submit-summary-copy { display: flex; flex-direction: column; gap: 2px; }
+.submit-summary-copy .eyebrow { margin-bottom: 0; }
+.submit-summary-title { color: var(--text); font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2; font-weight: 750; letter-spacing: -.02em; }
+.submit-summary-side { display: inline-flex; align-items: center; gap: 12px; }
+.submit-disclosure-icon {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface-2);
+  color: var(--accent); font-size: 1.35rem; line-height: 1; transition: transform .18s ease;
+}
+.submit-disclosure[open] .submit-disclosure-icon { transform: rotate(45deg); }
+.submit-disclosure-content { padding: 21px 22px 23px; border-top: 1px solid var(--border); }
 .submission-rule { margin: 0 0 16px; padding: 9px 12px; border-left: 3px solid var(--warning); border-radius: 0 8px 8px 0; background: var(--surface-2); color: var(--text); font-size: .86rem; }
 .submission-rule strong { color: var(--warning); }
 .panel-heading { margin-bottom: 18px; }
@@ -134,6 +154,10 @@ td:first-child { min-width: 250px; overflow-wrap: anywhere; }
   .header-actions { justify-content: flex-start; }
   .header-line .text-link { font-size: .88rem; }
   .panel { padding: 16px; }
+  .submit-disclosure-summary { padding: 15px 16px; gap: 10px; }
+  .submit-disclosure-content { padding: 16px; }
+  .submit-summary-side { gap: 8px; }
+  .submit-summary-side .tag { white-space: normal; text-align: center; }
   .form-grid { grid-template-columns: 1fr; }
   .field-wide { grid-column: auto; }
   .panel-heading { align-items: flex-start; }
