@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
   <meta name="description" content="Community-maintained list of homebrew ports to PSP.">
   <title>PSP Homebrew Ports</title>
   <link rel="stylesheet" href="css/style.css">
@@ -51,12 +54,14 @@
             <span class="field-hint">Leave blank when the entry has no public link.</span>
           </label>
           <label class="field">
-            <span>Author</span>
-            <input name="author" type="text" placeholder="Author name" maxlength="120" autocomplete="off">
+            <span>Author <span class="required">*</span></span>
+            <input name="author" type="text" placeholder="Author name" maxlength="120" required autocomplete="off">
           </label>
           <label class="field">
             <span>Category <span class="required">*</span></span>
-            <select name="category" id="submission-category" required></select>
+            <select name="category" id="submission-category" required>
+              <option value="" selected disabled>Choose a category…</option>
+            </select>
           </label>
           <fieldset class="field field-wide radio-field">
             <legend>PSP-1000 compatibility</legend>

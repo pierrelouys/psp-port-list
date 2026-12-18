@@ -27,32 +27,91 @@
     return cell;
   }
 
+  function sortValue(entry, columnIndex) {
+    switch (columnIndex) {
+      case 0: return String(entry.title || entry.url || "Untitled");
+      case 1: return String(entry.author || "");
+      case 2: return entry.psp1000 === false ? "0 No" : entry.psp1000 === true ? "1 Yes" : "2 Not set";
+      case 3: return dateValue(entry.added) === "—" ? "" : dateValue(entry.added);
+      default: return "";
+    }
+  }
+
+  function compareSortValues(left, right) {
+    return String(left).localeCompare(String(right), undefined, {
+      numeric: true,
+      sensitivity: "base"
+    });
+  }
+
   function makeTable(entries, emptyText) {
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
     const table = document.createElement("table");
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
-    ["Title", "Author", "PSP-1000", "Added"].forEach((label) => {
+    const tbody = document.createElement("tbody");
+    const headers = ["Title", "Author", "PSP-1000", "Added"];
+    const sortStates = headers.map(() => 0);
+
+    headers.forEach((label, columnIndex) => {
       const th = document.createElement("th");
       th.scope = "col";
-      th.textContent = label;
+      th.setAttribute("aria-sort", "none");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "sort-button";
+      button.setAttribute("aria-label", `Sort by ${label}`);
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      const indicator = document.createElement("span");
+      indicator.className = "sort-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      indicator.textContent = "↕";
+      button.append(caption, indicator);
+      button.addEventListener("click", () => {
+        const direction = sortStates[columnIndex] === 1 ? -1 : 1;
+        sortStates.fill(0);
+        sortStates[columnIndex] = direction;
+
+        Array.from(thead.querySelectorAll("th")).forEach((header, index) => {
+          const active = index === columnIndex;
+          header.setAttribute("aria-sort", active
+            ? (direction === 1 ? "ascending" : "descending")
+            : "none");
+          const mark = header.querySelector(".sort-indicator");
+          if (mark) mark.textContent = active ? (direction === 1 ? "↑" : "↓") : "↕";
+        });
+
+        const rows = Array.from(tbody.querySelectorAll("tr[data-sort-values]"));
+        rows.sort((a, b) => {
+          const aValues = JSON.parse(a.dataset.sortValues);
+          const bValues = JSON.parse(b.dataset.sortValues);
+          const compared = compareSortValues(aValues[columnIndex], bValues[columnIndex]);
+          return compared === 0
+            ? Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex)
+            : compared * direction;
+        });
+        rows.forEach((row) => tbody.append(row));
+      });
+      th.append(button);
       headerRow.append(th);
     });
     thead.append(headerRow);
-    const tbody = document.createElement("tbody");
 
     if (!entries.length) {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
-      cell.colSpan = 4;
+      cell.colSpan = headers.length;
       cell.className = "empty-cell";
       cell.textContent = emptyText;
       row.append(cell);
       tbody.append(row);
     } else {
-      entries.forEach((entry) => {
+      entries.forEach((entry, originalIndex) => {
         const row = document.createElement("tr");
+        row.dataset.originalIndex = String(originalIndex);
+        row.dataset.sortValues = JSON.stringify(headers.map((_, index) => sortValue(entry, index)));
         const titleCell = document.createElement("td");
         const title = String(entry.title || entry.url || "Untitled");
         if (entry.url) {
@@ -111,6 +170,8 @@
       section.append(tableHolder);
       content.append(section);
     });
+    // Never preselect a category: submitters must make an explicit choice.
+    select.value = "";
   }
 
   function escapeMarkdownCell(value) {
@@ -216,7 +277,7 @@
       try {
         await window.PSP_API.submit(body);
         form.reset();
-        form.elements.category.value = CATEGORIES[0].id;
+        form.elements.category.value = "";
         setMessage(message, "Submitted. It is now visible in the public moderation queue.", "success");
         await loadBoard();
       } catch (error) {

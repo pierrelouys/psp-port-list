@@ -49,7 +49,7 @@ function normalizeUrl(value) {
   return parsed.href;
 }
 
-function validateFields(body, includeStatus = false, entryId = null) {
+function validateFields(body, includeStatus = false, entryId = null, requireAuthor = false) {
   // Backward compatibility: old public forms sent only a URL. New forms send
   // separate title and URL values; an old submission temporarily uses its URL
   // as the title until GitHub Pages is updated.
@@ -60,6 +60,7 @@ function validateFields(body, includeStatus = false, entryId = null) {
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
   if (!title) throw new Error("Enter a title.");
   if (title.length > 200) throw new Error("Title must be 200 characters or fewer.");
+  if (requireAuthor && !author) throw new Error("Enter an author.");
   if (author.length > 120) throw new Error("Author must be 120 characters or fewer.");
   if (!CATEGORIES.has(category)) throw new Error("Select one of the listed categories.");
   if (psp1000 !== null && psp1000 !== true && psp1000 !== false) {
@@ -152,7 +153,7 @@ async function handleSubmit(request, env) {
   if (!(await checkRateLimit(env.DB, request, "submit", 8, 3600))) {
     return fail(request, "Too many submissions from this connection. Try again later.", 429);
   }
-  const fields = validateFields(body);
+  const fields = validateFields(body, false, null, true);
   try {
     const result = await env.DB.prepare(`
       INSERT INTO entries (title, url, url_key, author, category, psp1000, status)
@@ -266,7 +267,7 @@ export default {
       return await route(request, env);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
-      const status = /URL|title|characters|category|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
+      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|JSON|body|status/i.test(message) ? 400 : 500;
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }
   }
