@@ -39,20 +39,23 @@
         </div>
         <span class="tag">No account required</span>
       </div>
+      <p class="submission-rule"><strong>Copyrighted assets:</strong> Never link to a page or repository that includes copyrighted game assets. For those entries, submit only the title and author and leave the URL blank.</p>
       <form id="submission-form" class="submission-form">
         <div class="form-grid">
           <label class="field">
             <span>Title <span class="required">*</span></span>
-            <input name="title" type="text" placeholder="Port or project name" maxlength="200" required autocomplete="off">
+            <input name="title" type="text" placeholder="e.g. Grand Theft Auto III" maxlength="200" required autocomplete="off">
+            <span class="field-hint">Use the original game's title, not the port or project name (e.g. “Grand Theft Auto III”, not “re3”).</span>
           </label>
           <label class="field">
             <span>URL <span class="muted">(optional)</span></span>
             <input name="url" type="url" placeholder="https://…" maxlength="2048" autocomplete="url">
-            <span class="field-hint">Leave blank when the entry has no public link.</span>
+            <span class="field-hint">Leave blank if the page or repository contains copyrighted game assets, or if there is no suitable public link.</span>
           </label>
           <label class="field">
             <span>Author <span class="required">*</span></span>
-            <input name="author" type="text" placeholder="Author name" maxlength="120" required autocomplete="off">
+            <input name="author" type="text" placeholder="Port developer's name" maxlength="120" required autocomplete="off">
+            <span class="field-hint">Enter the person who made the PSP port, not the original game's author.</span>
           </label>
           <label class="field">
             <span>Category <span class="required">*</span></span>
@@ -67,6 +70,7 @@
               <label><input type="radio" name="psp1000" value="false"> <span>❌ No</span></label>
               <label><input type="radio" name="psp1000" value="null" checked> <span>Not set</span></label>
             </div>
+            <span class="field-hint">Does it run on a PSP-1000? That model has 32 MB RAM; all other PSP models have 64 MB.</span>
           </fieldset>
         </div>
         <div class="form-actions">

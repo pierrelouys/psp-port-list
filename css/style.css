@@ -42,6 +42,8 @@ h2 { margin-bottom: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.2;
 .page-content { padding-top: 28px; padding-bottom: 50px; }
 .panel { padding: 23px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .submit-panel { margin-bottom: 32px; }
+.submission-rule { margin: 0 0 16px; padding: 9px 12px; border-left: 3px solid var(--warning); border-radius: 0 8px 8px 0; background: var(--surface-2); color: var(--text); font-size: .86rem; }
+.submission-rule strong { color: var(--warning); }
 .panel-heading { margin-bottom: 18px; }
 .tag, .count-tag { padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
