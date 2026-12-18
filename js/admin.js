@@ -203,7 +203,14 @@
       lines.push(`### ${category.name}`, "");
       if (category.description) lines.push(category.description, "");
       lines.push("| Title | Author | PSP-1000 |", "|---|---|---|");
-      approved.filter((entry) => entry.category === category.id).forEach((entry) => {
+      approved
+        .filter((entry) => entry.category === category.id)
+        .sort((a, b) => String(a.title || a.url || "Untitled").localeCompare(
+          String(b.title || b.url || "Untitled"),
+          undefined,
+          { numeric: true, sensitivity: "base" }
+        ))
+        .forEach((entry) => {
         const psp = entry.psp1000 === true ? "✔️" : entry.psp1000 === false ? "❌" : "?";
         const cells = [markdownTitle(entry), markdownCell(entry.author), psp];
         lines.push(`| ${cells.join(" | ")} |`);

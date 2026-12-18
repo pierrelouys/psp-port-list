@@ -49,7 +49,9 @@
     const headerRow = document.createElement("tr");
     const tbody = document.createElement("tbody");
     const headers = ["Title", "Author", "PSP-1000", "Added"];
+    // Every table starts sorted by Title (A–Z). Header clicks can change the sort afterwards.
     const sortStates = headers.map(() => 0);
+    sortStates[0] = 1;
 
     headers.forEach((label, columnIndex) => {
       const th = document.createElement("th");
@@ -94,6 +96,10 @@
       th.append(button);
       headerRow.append(th);
     });
+    // Reflect the default Title A–Z sort in the headers immediately.
+    const titleHeader = headerRow.querySelector("th");
+    titleHeader.setAttribute("aria-sort", "ascending");
+    titleHeader.querySelector(".sort-indicator").textContent = "↑";
     thead.append(headerRow);
 
     if (!entries.length) {
@@ -129,6 +135,18 @@
         tbody.append(row);
       });
     }
+
+    // Sort rows by the displayed Title value on every initial render/load.
+    const initialRows = Array.from(tbody.querySelectorAll("tr[data-sort-values]"));
+    initialRows.sort((a, b) => {
+      const aTitle = JSON.parse(a.dataset.sortValues)[0];
+      const bTitle = JSON.parse(b.dataset.sortValues)[0];
+      const compared = compareSortValues(aTitle, bTitle);
+      return compared === 0
+        ? Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex)
+        : compared;
+    });
+    initialRows.forEach((row) => tbody.append(row));
 
     table.append(thead, tbody);
     wrap.append(table);
