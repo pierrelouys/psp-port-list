@@ -7,3 +7,6 @@ workers_dev = true
 binding = "DB"
 database_name = "psp-port-list"
 database_id = "e29043d1-f9c7-4f5d-8590-50a204c64df8"
+
+[triggers]
+crons = []

@@ -31,6 +31,7 @@
   window.PSP_API = {
     getEntries: () => request("/api/entries"),
     submit: (body) => request("/api/submissions", { method: "POST", body }),
+    editEntry: (id, body) => request(`/api/entries/${encodeURIComponent(id)}`, { method: "PATCH", body }),
     login: (password) => request("/api/admin/login", { method: "POST", body: { password } }),
     adminEntries: (password) => request("/api/admin/entries", { adminPassword: password }),
     updateEntry: (id, body, password) => request(`/api/admin/entries/${encodeURIComponent(id)}`, {

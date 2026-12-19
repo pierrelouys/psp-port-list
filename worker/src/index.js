@@ -8,14 +8,15 @@ const JSON_HEADERS = {
   "Cache-Control": "no-store"
 };
 
-function response(request, body, status = 200) {
+function response(request, body, status = 200, extraHeaders = {}) {
   const headers = new Headers(JSON_HEADERS);
   headers.set("Access-Control-Allow-Origin", "*");
   headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   headers.set("Access-Control-Max-Age", "86400");
   headers.set("Vary", "Origin");
-  return new Response(JSON.stringify(body), { status, headers });
+  for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
+  return new Response(JSON.stringify(body, null, 2), { status, headers });
 }
 
 function fail(request, message, status = 400) {
@@ -197,6 +198,60 @@ async function handleLogin(request, env) {
   return response(request, { ok: true });
 }
 
+
+async function handlePublicEdit(request, env, id) {
+  const body = await readJson(request);
+  if (Object.hasOwn(body, "title") || Object.hasOwn(body, "author") ||
+      Object.hasOwn(body, "verified") || Object.hasOwn(body, "status")) {
+    return fail(request, "Visitors can only change the URL, category, and PSP-1000 compatibility.", 400);
+  }
+  if (typeof body.website === "string" && body.website.trim() !== "") {
+    return response(request, { ok: true });
+  }
+  if (!(await checkRateLimit(env.DB, request, "public-edit", 5, 3600))) {
+    return fail(request, "Too many edit requests from this connection. Try again later.", 429);
+  }
+
+  const existing = await env.DB.prepare(
+    "SELECT id FROM entries WHERE id = ?"
+  ).bind(id).first();
+  if (!existing) return fail(request, "Entry not found.", 404);
+
+  if (!Object.hasOwn(body, "url")) return fail(request, "The URL field is required (it may be blank).", 400);
+  const url = normalizeUrl(body.url);
+  const category = body.category;
+  if (!CATEGORIES.has(category)) return fail(request, "Select one of the listed categories.", 400);
+  const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
+  if (psp1000 !== null && psp1000 !== true && psp1000 !== false) {
+    return fail(request, "PSP-1000 compatibility must be Yes, No, or not set.", 400);
+  }
+
+  const urlKey = url ? `url:${url}|${category}` : `no-url:${id}`;
+  try {
+    const result = await env.DB.prepare(`
+      UPDATE entries
+      SET url = ?, url_key = ?, category = ?, psp1000 = ?, verified = 0
+      WHERE id = ?
+    `).bind(
+      url,
+      urlKey,
+      category,
+      psp1000 === null ? null : (psp1000 ? 1 : 0),
+      id
+    ).run();
+    if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+    // Visitor edits take effect immediately but are flagged for moderator review.
+    // Title, author, and original Added date are never writable through this route.
+    return response(request, { ok: true, needsVerification: true });
+  } catch (error) {
+    const message = String(error?.message || "");
+    if (message.includes("UNIQUE") || message.includes("unique")) {
+      return fail(request, "That URL is already listed in this category.", 409);
+    }
+    throw error;
+  }
+}
+
 async function handleAdminUpdate(request, env, id) {
   const body = await readJson(request);
   if (typeof body.title !== "string") {
@@ -240,15 +295,31 @@ async function route(request, env) {
   const method = request.method.toUpperCase();
 
   if (method === "OPTIONS") return response(request, { ok: true });
-  if (method === "GET" && path === "/api/health") return response(request, { ok: true });
+  if (method === "GET" && path === "/api/health") {
+    return response(request, { ok: true });
+  }
   if (method === "GET" && path === "/api/entries") {
-    return response(request, await getEntries(env.DB));
+    // This is the same endpoint the public page fetches to render its tables.
+    // Content-Disposition only makes a direct browser visit download the JSON;
+    // fetch() calls from the page continue to receive and parse ordinary JSON.
+    const date = new Date().toISOString().slice(0, 10);
+    return response(request, await getEntries(env.DB), 200, {
+      "Content-Disposition": `attachment; filename="psp-homebrew-ports-${date}.json"`,
+      "X-Content-Type-Options": "nosniff"
+    });
   }
   if (method === "POST" && path === "/api/submissions") {
     return await handleSubmit(request, env);
   }
   if (method === "POST" && path === "/api/admin/login") {
     return await handleLogin(request, env);
+  }
+
+  const publicEntryMatch = path.match(/^\/api\/entries\/(\d+)$/);
+  if (publicEntryMatch && method === "PATCH") {
+    const id = Number(publicEntryMatch[1]);
+    if (!Number.isSafeInteger(id) || id < 1) return fail(request, "Invalid entry ID.", 400);
+    return await handlePublicEdit(request, env, id);
   }
 
   if (path === "/api/admin/entries" && method === "GET") {
@@ -277,6 +348,7 @@ export default {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
       const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
+      console.error("API request failed:", message);
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }
   }

@@ -41,6 +41,143 @@
     });
   }
 
+  function createEditRow(entry, columnCount) {
+    const editRow = document.createElement("tr");
+    editRow.className = "entry-edit-row hidden";
+    const cell = document.createElement("td");
+    cell.colSpan = columnCount;
+    const panel = document.createElement("div");
+    panel.className = "public-edit-panel";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Edit entry";
+    const note = document.createElement("p");
+    note.className = "field-hint public-edit-note";
+    note.textContent = "Title and author cannot be changed. URL, category, and PSP-1000 compatibility can be edited. Changes appear immediately and are flagged for moderator re-check.";
+
+    const form = document.createElement("form");
+    form.className = "public-edit-form";
+    const grid = document.createElement("div");
+    grid.className = "public-edit-grid";
+
+    const urlLabel = document.createElement("label");
+    urlLabel.className = "field";
+    const urlCaption = document.createElement("span");
+    urlCaption.textContent = "URL (optional)";
+    const urlInput = document.createElement("input");
+    urlInput.type = "url";
+    urlInput.name = "url";
+    urlInput.maxLength = 2048;
+    urlInput.value = entry.url || "";
+    urlInput.placeholder = "https://…";
+    const urlHint = document.createElement("span");
+    urlHint.className = "field-hint";
+    urlHint.textContent = "Do not link pages or repositories containing copyrighted game assets; leave blank instead.";
+    urlLabel.append(urlCaption, urlInput, urlHint);
+
+    const categoryLabel = document.createElement("label");
+    categoryLabel.className = "field";
+    const categoryCaption = document.createElement("span");
+    categoryCaption.textContent = "Category";
+    const categorySelect = document.createElement("select");
+    categorySelect.name = "category";
+    categorySelect.required = true;
+    CATEGORIES.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      categorySelect.append(option);
+    });
+    categorySelect.value = entry.category;
+    categoryLabel.append(categoryCaption, categorySelect);
+
+    const pspLabel = document.createElement("label");
+    pspLabel.className = "field";
+    const pspCaption = document.createElement("span");
+    pspCaption.textContent = "PSP-1000 compatibility";
+    const pspSelect = document.createElement("select");
+    pspSelect.name = "psp1000";
+    [
+      { value: "null", label: "Not set" },
+      { value: "true", label: "Yes (✔️)" },
+      { value: "false", label: "No (❌)" }
+    ].forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.value;
+      option.textContent = item.label;
+      pspSelect.append(option);
+    });
+    pspSelect.value = entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null";
+    pspLabel.append(pspCaption, pspSelect);
+
+    grid.append(urlLabel, categoryLabel, pspLabel);
+    const honeypot = document.createElement("div");
+    honeypot.className = "website-field";
+    honeypot.setAttribute("aria-hidden", "true");
+    const honeypotLabel = document.createElement("label");
+    honeypotLabel.textContent = "Leave this field empty";
+    const honeypotInput = document.createElement("input");
+    honeypotInput.name = "website";
+    honeypotInput.type = "text";
+    honeypotInput.tabIndex = -1;
+    honeypotInput.autocomplete = "off";
+    honeypotLabel.append(honeypotInput);
+    honeypot.append(honeypotLabel);
+
+    const actions = document.createElement("div");
+    actions.className = "public-edit-actions";
+    const save = document.createElement("button");
+    save.type = "submit";
+    save.className = "button primary small";
+    save.textContent = "Save changes";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "button secondary small";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => editRow.classList.add("hidden"));
+    actions.append(save, cancel);
+
+    form.append(grid, honeypot, actions);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      save.disabled = true;
+      save.textContent = "Saving…";
+      try {
+        const pspValue = pspSelect.value;
+        await window.PSP_API.editEntry(entry.id, {
+          url: urlInput.value.trim(),
+          category: categorySelect.value,
+          psp1000: pspValue === "null" ? null : pspValue === "true",
+          website: honeypotInput.value
+        });
+        setMessage(byId("public-edit-message"), "Entry updated. It remains visible and has been flagged for moderator re-check.", "success");
+        await loadBoard();
+      } catch (error) {
+        setMessage(byId("public-edit-message"), error.message, "error");
+      } finally {
+        save.disabled = false;
+        save.textContent = "Save changes";
+      }
+    });
+
+    panel.append(heading, note, form);
+    cell.append(panel);
+    editRow.append(cell);
+    return editRow;
+  }
+
+  function reorderRows(tbody, compareRows) {
+    const pairs = Array.from(tbody.querySelectorAll("tr[data-sort-values]")).map((row) => ({
+      row,
+      editor: row.nextElementSibling?.classList.contains("entry-edit-row") ? row.nextElementSibling : null
+    }));
+    pairs.sort(compareRows);
+    pairs.forEach(({ row, editor }) => {
+      tbody.append(row);
+      if (editor) tbody.append(editor);
+    });
+  }
+
   function makeTable(entries, emptyText) {
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
@@ -82,16 +219,14 @@
           if (mark) mark.textContent = active ? (direction === 1 ? "↑" : "↓") : "↕";
         });
 
-        const rows = Array.from(tbody.querySelectorAll("tr[data-sort-values]"));
-        rows.sort((a, b) => {
-          const aValues = JSON.parse(a.dataset.sortValues);
-          const bValues = JSON.parse(b.dataset.sortValues);
+        reorderRows(tbody, (a, b) => {
+          const aValues = JSON.parse(a.row.dataset.sortValues);
+          const bValues = JSON.parse(b.row.dataset.sortValues);
           const compared = compareSortValues(aValues[columnIndex], bValues[columnIndex]);
           return compared === 0
-            ? Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex)
+            ? Number(a.row.dataset.originalIndex) - Number(b.row.dataset.originalIndex)
             : compared * direction;
         });
-        rows.forEach((row) => tbody.append(row));
       });
       th.append(button);
       headerRow.append(th);
@@ -116,6 +251,8 @@
         row.dataset.originalIndex = String(originalIndex);
         row.dataset.sortValues = JSON.stringify(headers.map((_, index) => sortValue(entry, index)));
         const titleCell = document.createElement("td");
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "entry-title-wrap";
         const title = String(entry.title || entry.url || "Untitled");
         if (entry.url) {
           const link = document.createElement("a");
@@ -124,29 +261,43 @@
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.textContent = title;
-          titleCell.append(link);
+          titleWrap.append(link);
         } else {
-          titleCell.textContent = title;
+          const titleText = document.createElement("span");
+          titleText.textContent = title;
+          titleWrap.append(titleText);
         }
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "inline-edit-button";
+        editButton.textContent = "Edit";
+        const editorRow = createEditRow(entry, headers.length);
+        editButton.setAttribute("aria-expanded", "false");
+        editButton.addEventListener("click", () => {
+          const willOpen = editorRow.classList.contains("hidden");
+          editorRow.classList.toggle("hidden", !willOpen);
+          editButton.setAttribute("aria-expanded", String(willOpen));
+          editButton.textContent = willOpen ? "Close" : "Edit";
+        });
+        titleWrap.append(editButton);
+        titleCell.append(titleWrap);
         row.append(titleCell);
         row.append(makeCell(entry.author || "—"));
         row.append(makeCell(pspValue(entry.psp1000), "status-cell"));
         row.append(makeCell(dateValue(entry.added), "date-cell"));
-        tbody.append(row);
+        tbody.append(row, editorRow);
       });
     }
 
     // Sort rows by the displayed Title value on every initial render/load.
-    const initialRows = Array.from(tbody.querySelectorAll("tr[data-sort-values]"));
-    initialRows.sort((a, b) => {
-      const aTitle = JSON.parse(a.dataset.sortValues)[0];
-      const bTitle = JSON.parse(b.dataset.sortValues)[0];
+    reorderRows(tbody, (a, b) => {
+      const aTitle = JSON.parse(a.row.dataset.sortValues)[0];
+      const bTitle = JSON.parse(b.row.dataset.sortValues)[0];
       const compared = compareSortValues(aTitle, bTitle);
       return compared === 0
-        ? Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex)
+        ? Number(a.row.dataset.originalIndex) - Number(b.row.dataset.originalIndex)
         : compared;
     });
-    initialRows.forEach((row) => tbody.append(row));
 
     table.append(thead, tbody);
     wrap.append(table);
@@ -254,9 +405,18 @@
     });
   }
 
+  function setupDatabaseDownload() {
+    const link = byId("database-download");
+    const apiBase = String(window.PSP_API_BASE || "").replace(/\/+$/, "");
+    if (!link || !/^https:\/\//i.test(apiBase)) return;
+    link.href = `${apiBase}/api/entries`;
+    link.title = "Download the same public JSON data used to display the directory. Private moderation metadata is excluded.";
+  }
+
   function start() {
     setupSections();
     setupSubmission();
+    setupDatabaseDownload();
     loadBoard();
   }
 

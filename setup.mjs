@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // PSP Port List updater.
-// One run adds the private verification state to the existing D1 database
-// and deploys the updated Worker only after one explicit approval.
-// It never creates a database/repository, sets secrets, pushes commits,
+// This updates the existing D1 verification flag, removes obsolete R2/cron
+// configuration, and deploys the Worker with a downloadable public entries endpoint.
+// It never creates another database, touches Title/URL data, pushes Git commits,
 // or publishes GitHub Pages.
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -94,11 +94,8 @@ async function ensureConfiguredDatabase() {
 }
 
 function queryRemote(sql) {
-  // Do not pass SQL through --command on Windows. The setup runs Wrangler via
-  // npx.cmd with shell=true; parentheses/semicolons in SQL can be re-parsed by
-  // cmd.exe instead of arriving as one --command argument. D1 already supports
-  // --file (used for migrations/imports), so route every metadata/read query
-  // through a short-lived .sql file as well.
+  // Use --file rather than inline --command so Windows cmd.exe cannot reparse
+  // SQL parentheses or semicolons when Wrangler runs through npx.cmd.
   const relativeFile = `worker/.setup-query-${process.pid}.sql`;
   const absoluteFile = path.join(ROOT, relativeFile);
   writeFileSync(absoluteFile, `${sql.trim().replace(/;?\s*$/, ";")}\n`, "utf8");
@@ -108,46 +105,56 @@ function queryRemote(sql) {
       "--json", "--yes", "--config", "worker/wrangler.toml"
     ], { quiet: true });
   } finally {
-    try { unlinkSync(absoluteFile); } catch { /* Ignore cleanup errors; the next run uses a new PID. */ }
+    try { unlinkSync(absoluteFile); } catch { /* best-effort cleanup */ }
   }
 }
 
-async function migrateDatabase() {
-  // This update only introduces the private verification flag. The Title and
-  // URL columns are already part of the deployed schema and are never queried,
-  // migrated, seeded, or modified by this update script.
-  console.log("\nAdding the private verification flag (Title and URL are untouched)...");
-  const relativeMigration = path.relative(ROOT, VERIFICATION_MIGRATION_FILE).replace(/\\/g, "/");
-  const addColumn = runWrangler([
-    "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
-    "--yes", "--config", "worker/wrangler.toml"
-  ], { allowFailure: true, quiet: true });
-
-  if (addColumn.status === 0) {
-    console.log("Private verification column added.");
-  } else if (/duplicate column name\s*:\s*verified/i.test(addColumn.combined)) {
-    // A previous attempt may already have added the column. This exact SQLite
-    // error is the only migration failure treated as an already-applied state.
-    console.log("Private verification column already exists; continuing without altering it.");
-  } else {
-    const detail = addColumn.combined.trim();
-    throw new Error(
-      "Could not add the private verification column. No Worker deployment was attempted." +
-      (detail ? `\nWrangler output:\n${detail.slice(-6000)}` : "")
-    );
+async function ensureVerificationColumn() {
+  console.log("\nChecking the existing verification flag (no Title/URL migration is performed)...");
+  try {
+    queryRemote("SELECT verified FROM entries LIMIT 0;");
+    console.log("The verification column already exists; no D1 schema change is needed.");
+  } catch (error) {
+    const detail = String(error.message || error);
+    if (!/no such column:\s*verified/i.test(detail)) throw error;
+    console.log("The verification column is missing. Applying only the verification migration...");
+    const relativeMigration = path.relative(ROOT, VERIFICATION_MIGRATION_FILE).replace(/\\/g, "/");
+    const migration = runWrangler([
+      "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
+      "--yes", "--config", "worker/wrangler.toml"
+    ], { allowFailure: true, quiet: true });
+    if (migration.status !== 0 && !/duplicate column name\s*:\s*verified/i.test(migration.combined)) {
+      throw new Error(`Verification migration failed.\n${migration.combined.slice(-6000)}`);
+    }
+    queryRemote("SELECT verified FROM entries LIMIT 0;");
+    console.log("Verification column is ready.");
   }
 
-  // Verify the column is usable. LIMIT 0 tests the column without reading or
-  // changing any entry data, and avoids fragile PRAGMA/JSON-output parsing.
-  queryRemote("SELECT verified FROM entries LIMIT 0;");
-
-  // Existing approved records default to verified=1. Legacy pending records
-  // become visible in their category immediately, but remain unverified.
   queryRemote("UPDATE entries SET verified = 0 WHERE status = 'pending';");
   queryRemote("UPDATE entries SET status = 'approved' WHERE status = 'pending';");
   queryRemote("CREATE INDEX IF NOT EXISTS entries_verified_category_added ON entries (verified, category, added, id);");
-  console.log("Verification migration and legacy-pending conversion completed.");
-  console.log("No Title, URL, author, category, compatibility, Added date, or existing entry text was changed.");
+}
+
+async function removeR2Configuration() {
+  const config = await readFile(WORKER_CONFIG, "utf8");
+  const lines = config.split(/\r?\n/);
+  const kept = [];
+  let skippingSection = false;
+  for (const line of lines) {
+    const header = line.match(/^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*$/);
+    if (header) {
+      const section = header[1].trim();
+      skippingSection = section === "r2_buckets" || section === "triggers";
+      if (!skippingSection) kept.push(line);
+      continue;
+    }
+    if (!skippingSection) kept.push(line);
+  }
+  // Important: an omitted triggers section leaves an existing Cloudflare Cron
+  // Trigger untouched. An explicit empty crons array removes every old schedule.
+  const cleaned = `${kept.join("\n").trimEnd()}\n\n[triggers]\ncrons = []\n`;
+  await writeFile(WORKER_CONFIG, cleaned, "utf8");
+  console.log("Removed R2 bindings and explicitly disabled all Worker Cron Triggers.");
 }
 
 function extractWorkerUrl(text) {
@@ -173,54 +180,71 @@ async function saveWorkerUrl(url) {
 }
 
 async function deployWorker() {
-  console.log("\nDeploying the updated API Worker (existing ADMIN_PASSWORD secret is preserved)...");
+  console.log("\nDeploying the API Worker with the public entries download endpoint...");
   const deployed = runWrangler(["deploy", "--config", "worker/wrangler.toml"]);
-  let workerUrl = await getConfiguredWorkerUrl();
+  // Prefer the URL Wrangler reports for THIS deployment. The previous version
+  // preferred js/config.js, which could point at an older Worker deployment or
+  // a different workers.dev hostname and make a newly deployed route look 404.
+  const deployedUrl = extractWorkerUrl(deployed.combined);
+  const configuredUrl = await getConfiguredWorkerUrl();
+  const workerUrl = deployedUrl || configuredUrl;
   if (!workerUrl) {
-    workerUrl = extractWorkerUrl(deployed.combined);
-    if (!workerUrl) throw new Error("Worker deployment succeeded, but I could not detect the workers.dev URL. Set it in js/config.js before publishing GitHub Pages.");
-    await saveWorkerUrl(workerUrl);
+    throw new Error("Worker deployment succeeded, but no workers.dev URL could be detected. Check Wrangler's deployment output and set js/config.js to the deployed URL.");
   }
+  if (workerUrl !== configuredUrl) await saveWorkerUrl(workerUrl);
 
   console.log("\nChecking the API health endpoint...");
   const result = await fetch(`${workerUrl}/api/health`, { signal: AbortSignal.timeout(15000) });
   const body = await result.json().catch(() => ({}));
   if (!result.ok || body?.ok !== true) throw new Error(`Worker deployed, but health check returned HTTP ${result.status}. Check ${workerUrl}/api/health.`);
-  console.log("API health check passed.");
+
+  const dataResult = await fetch(`${workerUrl}/api/entries`, { signal: AbortSignal.timeout(15000) });
+  const dataType = dataResult.headers.get("content-type") || "";
+  const dataDisposition = dataResult.headers.get("content-disposition") || "";
+  const dataPayload = dataResult.ok ? await dataResult.json().catch(() => null) : null;
+  if (!dataResult.ok || !dataType.includes("application/json") ||
+      !dataDisposition.includes("attachment") || !Array.isArray(dataPayload)) {
+    throw new Error(`Worker deployed, but ${workerUrl}/api/entries did not return the downloadable public list (HTTP ${dataResult.status}, content-type: ${dataType || "missing"}, content-disposition: ${dataDisposition || "missing"}).`);
+  }
+  console.log(`API health and public list download checks passed: ${workerUrl}/api/entries`);
   return workerUrl;
 }
 
 async function main() {
-  console.log("PSP Port List — deploy verification-state update\n");
+  console.log("PSP Port List — public list download update\n");
   await prepareWindowsNpmDirectories();
   await ensureConfiguredDatabase();
   console.log("This update will:");
-  console.log("  • Add the private verification flag to the existing D1 table (or reuse it if already present)");
-  console.log("  • Make legacy pending submissions visible in their categories and mark them unverified");
-  console.log("  • Leave all existing entry content, Title, URL, and Added dates unchanged");
-  console.log("  • Redeploy the updated Worker API");
-  console.log("  • Preserve your existing ADMIN_PASSWORD secret");
-  console.log("It will NOT create another database, set/replace secrets, push commits, create a GitHub repository, or publish GitHub Pages.\n");
+  console.log("  • Keep public edits limited to URL, category, and PSP-1000 compatibility");
+  console.log("  • Keep title, author, Added date, and deletion controls unavailable to visitors");
+  console.log("  • Mark visitor-edited entries unverified for moderator re-check");
+  console.log("  • Remove the obsolete R2 binding and two-hour backup trigger");
+  console.log("  • Make the existing public entries endpoint downloadable as JSON");
+  console.log("  • Preserve the existing D1 database, entries, and ADMIN_PASSWORD secret");
+  console.log("The download uses the same public entries endpoint as the website and excludes private verification flags, moderation status, rate limits, and internal metadata.");
+  console.log("It will NOT create another account or database, create a bucket, push commits, or publish GitHub Pages.\n");
 
-  if (!(await yesNo("Proceed with the verification migration and Worker deployment?"))) {
+  if (!(await yesNo("Proceed with the Worker configuration cleanup and deployment?"))) {
     console.log("\nCancelled. No remote changes were made.");
     return;
   }
-
   if (!(await ensureLogin())) {
     process.exitCode = 1;
     return;
   }
 
-  await migrateDatabase();
+  await removeR2Configuration();
+  await ensureVerificationColumn();
   const workerUrl = await deployWorker();
 
   console.log("\n============================================================");
   console.log("PSP Port List update complete.");
   console.log(`Worker API: ${workerUrl}`);
-  console.log("D1 verification state is configured; existing entry data was left untouched.");
+  console.log(`Public list download (same endpoint used by the website): ${workerUrl}/api/entries`);
+  console.log("R2 bindings and the two-hour scheduled backup trigger are removed from the Worker configuration.");
+  console.log("Visitor edits can change URL/category/PSP-1000 only; each edit is flagged for moderator re-check.");
   console.log("============================================================");
-  console.log("\nFinal step: upload/commit the updated repository files to your existing GitHub Pages repository.");
+  console.log("\nFinal step: upload/commit the updated static website files to your existing GitHub Pages repository.");
   console.log("GitHub Pages publishing and Git operations remain entirely manual.");
 }
 

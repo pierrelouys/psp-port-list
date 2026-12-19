@@ -116,6 +116,16 @@ td { color: var(--text); font-size: .92rem; }
 tbody tr:last-child td { border-bottom: 0; }
 td:first-child { min-width: 250px; overflow-wrap: anywhere; }
 .url-link { overflow-wrap: anywhere; }
+.entry-title-wrap { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+.inline-edit-button { flex: 0 0 auto; padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.inline-edit-button:hover, .inline-edit-button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.entry-edit-row td { padding: 0; background: #141a22; }
+.public-edit-panel { padding: 16px; border-bottom: 1px solid var(--border); }
+.public-edit-note { margin: 5px 0 12px; max-width: 800px; }
+.public-edit-grid { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(200px, 1.2fr) minmax(190px, 1fr); gap: 12px; }
+.public-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
+#public-edit-message { margin: 0 0 18px; }
+
 .status-cell { white-space: nowrap; }
 .empty-cell { color: var(--muted); font-style: italic; }
 .queue-section { padding-top: 28px; border-top: 1px solid var(--border); }
@@ -163,6 +173,7 @@ td:first-child { min-width: 250px; overflow-wrap: anywhere; }
   .submit-summary-side { gap: 8px; }
   .submit-summary-side .tag { white-space: normal; text-align: center; }
   .form-grid { grid-template-columns: 1fr; }
+  .public-edit-grid { grid-template-columns: 1fr; }
   .field-wide { grid-column: auto; }
   .panel-heading { align-items: flex-start; }
   .admin-entry-fields { grid-template-columns: 1fr; }
