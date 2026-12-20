@@ -53,7 +53,7 @@
     heading.textContent = "Edit entry";
     const note = document.createElement("p");
     note.className = "field-hint public-edit-note";
-    note.textContent = "Title and author cannot be changed. URL, category, and PSP-1000 compatibility can be edited. Changes appear immediately and are flagged for moderator re-check.";
+    note.textContent = "Title and author cannot be changed. URL, category, PSP-1000 compatibility, and optional notes can be edited. Changes appear immediately and are flagged for moderator re-check.";
 
     const form = document.createElement("form");
     form.className = "public-edit-form";
@@ -110,7 +110,19 @@
     pspSelect.value = entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null";
     pspLabel.append(pspCaption, pspSelect);
 
-    grid.append(urlLabel, categoryLabel, pspLabel);
+    const notesLabel = document.createElement("label");
+    notesLabel.className = "field field-wide";
+    const notesCaption = document.createElement("span");
+    notesCaption.textContent = "Notes (optional, up to 300 characters)";
+    const notesInput = document.createElement("textarea");
+    notesInput.name = "notes";
+    notesInput.rows = 2;
+    notesInput.maxLength = 300;
+    notesInput.value = entry.notes || "";
+    notesInput.placeholder = "Optional details about the port…";
+    notesLabel.append(notesCaption, notesInput);
+
+    grid.append(urlLabel, categoryLabel, pspLabel, notesLabel);
     const honeypot = document.createElement("div");
     honeypot.className = "website-field";
     honeypot.setAttribute("aria-hidden", "true");
@@ -148,6 +160,7 @@
           url: urlInput.value.trim(),
           category: categorySelect.value,
           psp1000: pspValue === "null" ? null : pspValue === "true",
+          notes: notesInput.value,
           website: honeypotInput.value
         });
         setMessage(byId("public-edit-message"), "Entry updated. It remains visible and has been flagged for moderator re-check.", "success");
@@ -166,15 +179,37 @@
     return editRow;
   }
 
+  function makeNotesRow(notes, columnCount) {
+    const text = typeof notes === "string" ? notes.trim() : "";
+    if (!text) return null;
+    const row = document.createElement("tr");
+    row.className = "entry-notes-row";
+    const cell = document.createElement("td");
+    cell.colSpan = columnCount;
+    const label = document.createElement("strong");
+    label.className = "entry-notes-label";
+    label.textContent = "Notes: ";
+    const content = document.createElement("span");
+    content.className = "entry-notes-content";
+    content.textContent = text;
+    cell.append(label, content);
+    row.append(cell);
+    return row;
+  }
+
   function reorderRows(tbody, compareRows) {
-    const pairs = Array.from(tbody.querySelectorAll("tr[data-sort-values]")).map((row) => ({
-      row,
-      editor: row.nextElementSibling?.classList.contains("entry-edit-row") ? row.nextElementSibling : null
-    }));
+    const pairs = Array.from(tbody.querySelectorAll("tr[data-sort-values]")).map((row) => {
+      let next = row.nextElementSibling;
+      const editor = next?.classList.contains("entry-edit-row") ? next : null;
+      if (editor) next = editor.nextElementSibling;
+      const notes = next?.classList.contains("entry-notes-row") ? next : null;
+      return { row, editor, notes };
+    });
     pairs.sort(compareRows);
-    pairs.forEach(({ row, editor }) => {
+    pairs.forEach(({ row, editor, notes }) => {
       tbody.append(row);
       if (editor) tbody.append(editor);
+      if (notes) tbody.append(notes);
     });
   }
 
@@ -285,7 +320,9 @@
         row.append(makeCell(entry.author || "—"));
         row.append(makeCell(pspValue(entry.psp1000), "status-cell"));
         row.append(makeCell(dateValue(entry.added), "date-cell"));
+        const notesRow = makeNotesRow(entry.notes, headers.length);
         tbody.append(row, editorRow);
+        if (notesRow) tbody.append(notesRow);
       });
     }
 
@@ -319,14 +356,29 @@
       option.textContent = category.name;
       select.append(option);
 
-      const section = document.createElement("section");
-      section.className = "category-block";
+      const isCollapsedCategory = category.id === "abandoned";
+      const section = document.createElement(isCollapsedCategory ? "details" : "section");
+      section.className = isCollapsedCategory
+        ? "category-block category-collapsible"
+        : "category-block";
       section.id = category.id;
       const heading = document.createElement("h2");
       heading.textContent = category.name;
       const tableHolder = document.createElement("div");
       tableHolder.dataset.categoryTable = category.id;
-      section.append(heading);
+      if (isCollapsedCategory) {
+        const summary = document.createElement("summary");
+        summary.className = "category-summary";
+        const indicator = document.createElement("span");
+        indicator.className = "category-disclosure-icon";
+        indicator.setAttribute("aria-hidden", "true");
+        indicator.textContent = "+";
+        summary.append(heading, indicator);
+        section.append(summary);
+        anchor.addEventListener("click", () => { section.open = true; });
+      } else {
+        section.append(heading);
+      }
       if (category.description) {
         const description = document.createElement("p");
         description.className = "category-description";
@@ -389,6 +441,7 @@
         author: form.elements.author.value.trim(),
         category: form.elements.category.value,
         psp1000: readRadioValue(form),
+        notes: form.elements.notes.value,
         website: form.elements.website.value
       };
       try {

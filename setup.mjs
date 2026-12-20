@@ -8,15 +8,16 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // PSP Port List updater.
-// This updates the existing D1 verification flag, removes obsolete R2/cron
-// configuration, and deploys the Worker with a downloadable public entries endpoint.
-// It never creates another database, touches Title/URL data, pushes Git commits,
+// This adds the optional notes column, keeps the D1 verification flag intact,
+// and deploys the Worker with the public-edit limit set in worker/src/index.js.
+// It never creates another database, touches existing Title/URL data, pushes commits,
 // or publishes GitHub Pages.
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_CONFIG = path.join(ROOT, "worker", "wrangler.toml");
 const FRONTEND_CONFIG = path.join(ROOT, "js", "config.js");
 const VERIFICATION_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0002-add-verification.sql");
+const NOTES_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0003-add-notes.sql");
 const NPM_COMMAND = process.platform === "win32" ? "npx.cmd" : "npx";
 const WRANGLER = "wrangler@4.86.0";
 const DATABASE_NAME = "psp-port-list";
@@ -135,6 +136,28 @@ async function ensureVerificationColumn() {
   queryRemote("CREATE INDEX IF NOT EXISTS entries_verified_category_added ON entries (verified, category, added, id);");
 }
 
+async function ensureNotesColumn() {
+  console.log("\nChecking the optional entry notes field...");
+  try {
+    queryRemote("SELECT notes FROM entries LIMIT 0;");
+    console.log("The notes column already exists; no D1 schema change is needed.");
+  } catch (error) {
+    const detail = String(error.message || error);
+    if (!/no such column:\s*notes/i.test(detail)) throw error;
+    console.log("The notes column is missing. Applying the notes-only migration...");
+    const relativeMigration = path.relative(ROOT, NOTES_MIGRATION_FILE).replace(/\\/g, "/");
+    const migration = runWrangler([
+      "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
+      "--yes", "--config", "worker/wrangler.toml"
+    ], { allowFailure: true, quiet: true });
+    if (migration.status !== 0 && !/duplicate column name\s*:\s*notes/i.test(migration.combined)) {
+      throw new Error(`Notes migration failed.\n${migration.combined.slice(-6000)}`);
+    }
+    queryRemote("SELECT notes FROM entries LIMIT 0;");
+    console.log("The notes column is ready.");
+  }
+}
+
 async function removeR2Configuration() {
   const config = await readFile(WORKER_CONFIG, "utf8");
   const lines = config.split(/\r?\n/);
@@ -211,13 +234,15 @@ async function deployWorker() {
 }
 
 async function main() {
-  console.log("PSP Port List — public list download update\n");
+  console.log("PSP Port List — notes and public-edit update\n");
   await prepareWindowsNpmDirectories();
   await ensureConfiguredDatabase();
   console.log("This update will:");
-  console.log("  • Keep public edits limited to URL, category, and PSP-1000 compatibility");
+  console.log("  • Allow visitors to edit URL, category, PSP-1000 compatibility, and optional notes (max 300 characters)");
   console.log("  • Keep title, author, Added date, and deletion controls unavailable to visitors");
   console.log("  • Mark visitor-edited entries unverified for moderator re-check");
+  console.log("  • Add the optional notes field to D1, preserving all existing entries");
+  console.log("  • Raise the public edit limit to 50 requests per IP per hour");
   console.log("  • Remove the obsolete R2 binding and two-hour backup trigger");
   console.log("  • Make the existing public entries endpoint downloadable as JSON");
   console.log("  • Preserve the existing D1 database, entries, and ADMIN_PASSWORD secret");
@@ -235,6 +260,7 @@ async function main() {
 
   await removeR2Configuration();
   await ensureVerificationColumn();
+  await ensureNotesColumn();
   const workerUrl = await deployWorker();
 
   console.log("\n============================================================");
@@ -242,7 +268,8 @@ async function main() {
   console.log(`Worker API: ${workerUrl}`);
   console.log(`Public list download (same endpoint used by the website): ${workerUrl}/api/entries`);
   console.log("R2 bindings and the two-hour scheduled backup trigger are removed from the Worker configuration.");
-  console.log("Visitor edits can change URL/category/PSP-1000 only; each edit is flagged for moderator re-check.");
+  console.log("Visitors can edit URL, category, PSP-1000 compatibility, and optional notes (max 300 chars); edits require moderator re-check.");
+  console.log("Public edit limit: 50 requests per IP per hour.");
   console.log("============================================================");
   console.log("\nFinal step: upload/commit the updated static website files to your existing GitHub Pages repository.");
   console.log("GitHub Pages publishing and Git operations remain entirely manual.");

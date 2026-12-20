@@ -50,6 +50,14 @@ function normalizeUrl(value) {
   return parsed.href;
 }
 
+function normalizeNotes(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") throw new Error("Notes must be text.");
+  const notes = value.trim();
+  if (notes.length > 300) throw new Error("Notes must be 300 characters or fewer.");
+  return notes;
+}
+
 function validateFields(body, includeStatus = false, entryId = null, requireAuthor = false) {
   // Backward compatibility: old public forms sent only a URL. New forms send
   // separate title and URL values; an old submission temporarily uses its URL
@@ -59,6 +67,7 @@ function validateFields(body, includeStatus = false, entryId = null, requireAuth
   const author = typeof body.author === "string" ? body.author.trim() : "";
   const category = body.category;
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
+  const notes = normalizeNotes(body.notes);
   if (!title) throw new Error("Enter a title.");
   if (title.length > 200) throw new Error("Title must be 200 characters or fewer.");
   if (requireAuthor && !author) throw new Error("Enter an author.");
@@ -70,7 +79,7 @@ function validateFields(body, includeStatus = false, entryId = null, requireAuth
   // Duplicate URLs are prevented within the same category, but the same source
   // may legitimately appear in multiple categories in the maintained list.
   const urlKey = url ? `url:${url}|${category}` : `no-url:${entryId || crypto.randomUUID()}`;
-  const result = { title, url, urlKey, author, category, psp1000 };
+  const result = { title, url, urlKey, author, category, psp1000, notes };
   if (includeStatus) {
     // New admin UI sends an explicit verification flag. Accept the old status
     // field during a staggered frontend rollout, mapping it to the same state.
@@ -124,7 +133,8 @@ function serialize(row, includePrivate = false) {
     author: row.author,
     category: row.category,
     psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
-    added: row.added
+    added: row.added,
+    notes: row.notes || ""
   };
   // The verification flag is deliberately omitted from the public API payload.
   if (includePrivate) {
@@ -139,7 +149,7 @@ async function getEntries(db, includePrivate = false) {
     ? "verified ASC, added DESC, id DESC"
     : "CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
   const result = await db.prepare(`
-    SELECT id, title, url, author, category, psp1000, status, verified, added
+    SELECT id, title, url, author, category, psp1000, status, verified, added, notes
     FROM entries ORDER BY ${ordering}
   `).all();
   return (result.results || []).map((row) => serialize(row, includePrivate));
@@ -166,15 +176,16 @@ async function handleSubmit(request, env) {
   const fields = validateFields(body, false, null, true);
   try {
     const result = await env.DB.prepare(`
-      INSERT INTO entries (title, url, url_key, author, category, psp1000, status, verified)
-      VALUES (?, ?, ?, ?, ?, ?, 'approved', 0)
+      INSERT INTO entries (title, url, url_key, author, category, psp1000, status, verified, notes)
+      VALUES (?, ?, ?, ?, ?, ?, 'approved', 0, ?)
     `).bind(
       fields.title,
       fields.url,
       fields.urlKey,
       fields.author,
       fields.category,
-      fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0)
+      fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
+      fields.notes
     ).run();
     return response(request, { ok: true, id: result.meta?.last_row_id ?? null }, 201);
   } catch (error) {
@@ -203,22 +214,23 @@ async function handlePublicEdit(request, env, id) {
   const body = await readJson(request);
   if (Object.hasOwn(body, "title") || Object.hasOwn(body, "author") ||
       Object.hasOwn(body, "verified") || Object.hasOwn(body, "status")) {
-    return fail(request, "Visitors can only change the URL, category, and PSP-1000 compatibility.", 400);
+    return fail(request, "Visitors can only change the URL, category, PSP-1000 compatibility, and notes.", 400);
   }
   if (typeof body.website === "string" && body.website.trim() !== "") {
     return response(request, { ok: true });
   }
-  if (!(await checkRateLimit(env.DB, request, "public-edit", 30, 3600))) {
+  if (!(await checkRateLimit(env.DB, request, "public-edit", 50, 3600))) {
     return fail(request, "Too many edit requests from this connection. Try again later.", 429);
   }
 
   const existing = await env.DB.prepare(
-    "SELECT id FROM entries WHERE id = ?"
+    "SELECT id, notes FROM entries WHERE id = ?"
   ).bind(id).first();
   if (!existing) return fail(request, "Entry not found.", 404);
 
   if (!Object.hasOwn(body, "url")) return fail(request, "The URL field is required (it may be blank).", 400);
   const url = normalizeUrl(body.url);
+  const notes = Object.hasOwn(body, "notes") ? normalizeNotes(body.notes) : normalizeNotes(existing.notes);
   const category = body.category;
   if (!CATEGORIES.has(category)) return fail(request, "Select one of the listed categories.", 400);
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
@@ -230,13 +242,14 @@ async function handlePublicEdit(request, env, id) {
   try {
     const result = await env.DB.prepare(`
       UPDATE entries
-      SET url = ?, url_key = ?, category = ?, psp1000 = ?, verified = 0
+      SET url = ?, url_key = ?, category = ?, psp1000 = ?, notes = ?, verified = 0
       WHERE id = ?
     `).bind(
       url,
       urlKey,
       category,
       psp1000 === null ? null : (psp1000 ? 1 : 0),
+      notes,
       id
     ).run();
     if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
@@ -254,18 +267,18 @@ async function handlePublicEdit(request, env, id) {
 
 async function handleAdminUpdate(request, env, id) {
   const body = await readJson(request);
-  if (typeof body.title !== "string") {
-    // Keep an old admin page working during the GitHub Pages update without
-    // replacing an existing human-readable title with its URL.
-    const existing = await env.DB.prepare("SELECT title, url FROM entries WHERE id = ?").bind(id).first();
+  if (typeof body.title !== "string" || !Object.hasOwn(body, "notes")) {
+    // Keep older static admin pages compatible during staggered GitHub Pages updates.
+    const existing = await env.DB.prepare("SELECT title, url, notes FROM entries WHERE id = ?").bind(id).first();
     if (!existing) return fail(request, "Entry not found.", 404);
-    body.title = existing.title || existing.url || "";
+    if (typeof body.title !== "string") body.title = existing.title || existing.url || "";
+    if (!Object.hasOwn(body, "notes")) body.notes = existing.notes || "";
   }
   const fields = validateFields(body, true, id);
   try {
     const result = await env.DB.prepare(`
       UPDATE entries
-      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, status = 'approved', verified = ?
+      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, notes = ?, status = 'approved', verified = ?
       WHERE id = ?
     `).bind(
       fields.title,
@@ -274,6 +287,7 @@ async function handleAdminUpdate(request, env, id) {
       fields.author,
       fields.category,
       fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
+      fields.notes,
       fields.verified ? 1 : 0,
       id
     ).run();
@@ -347,7 +361,7 @@ export default {
       return await route(request, env);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
-      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
+      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|notes?|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
       console.error("API request failed:", message);
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }

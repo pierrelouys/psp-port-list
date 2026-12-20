@@ -53,6 +53,14 @@
     return select;
   }
 
+  function createTextarea(value, maxLength = 300) {
+    const textarea = document.createElement("textarea");
+    textarea.value = value || "";
+    textarea.maxLength = maxLength;
+    textarea.rows = 2;
+    return textarea;
+  }
+
   const categoryOptions = CATEGORIES.map((item) => ({ value: item.id, label: item.name }));
   const pspOptions = [
     { value: "null", label: "Not set (—)" },
@@ -75,6 +83,7 @@
       author: inputs.author.value.trim(),
       psp1000: inputs.psp.value === "null" ? null : inputs.psp.value === "true",
       category: inputs.category.value,
+      notes: inputs.notes.value,
       verified: verifiedOverride === null ? entry.verified === true : verifiedOverride
     };
   }
@@ -133,14 +142,18 @@
       const author = createInput(entry.author, "text", 120, true);
       const psp = createSelect(pspOptions, entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null");
       const category = createSelect(categoryOptions, entry.category);
+      const notes = createTextarea(entry.notes, 300);
+      const notesField = createField("Notes (optional, up to 300 characters)", notes);
+      notesField.classList.add("admin-notes-field");
       fields.append(
         createField("Title", title),
         createField("URL (optional)", url),
         createField("Author", author),
         createField("PSP-1000", psp),
-        createField("Category", category)
+        createField("Category", category),
+        notesField
       );
-      const inputs = { title, url, author, psp, category };
+      const inputs = { title, url, author, psp, category, notes };
 
       const actions = document.createElement("div");
       actions.className = "admin-entry-actions";
