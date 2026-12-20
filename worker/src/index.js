@@ -208,7 +208,7 @@ async function handlePublicEdit(request, env, id) {
   if (typeof body.website === "string" && body.website.trim() !== "") {
     return response(request, { ok: true });
   }
-  if (!(await checkRateLimit(env.DB, request, "public-edit", 5, 3600))) {
+  if (!(await checkRateLimit(env.DB, request, "public-edit", 30, 3600))) {
     return fail(request, "Too many edit requests from this connection. Try again later.", 429);
   }
 
