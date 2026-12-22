@@ -9,20 +9,40 @@
   <meta name="description" content="Community-maintained list of homebrew ports to PSP.">
   <title>PSP Homebrew Ports</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/xmb.css">
   <script src="js/config.js"></script>
   <script src="js/api.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/xmb.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container">
-      <div class="header-line">
-        <div>
-          <p class="eyebrow">Community-maintained directory</p>
-          <h1>PSP Homebrew Ports</h1>
-        </div>
+<div class="xmb-page-backdrop" aria-hidden="true">
+  <div class="xmb-wave" aria-hidden="true">
+    <svg viewBox="0 0 1600 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="xmb-wave-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--wave-front-start)" />
+          <stop offset=".48" stop-color="var(--wave-front-mid)" />
+          <stop offset="1" stop-color="var(--wave-front-end)" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(0 45)">
+        <path class="wave-shadow" d="M0 71 C235 84 390 160 660 170 C930 181 1100 97 1320 116 C1438 126 1525 151 1600 145 L1600 260 L0 260Z" />
+        <path class="wave-back" d="M0 105 C220 121 414 191 694 188 C971 185 1133 117 1355 136 C1451 144 1530 164 1600 158 L1600 260 L0 260Z" />
+        <path class="wave-front" d="M0 132 C240 143 430 206 708 205 C1002 204 1170 148 1380 162 C1480 169 1542 180 1600 176 L1600 260 L0 260Z" />
+      </g>
+    </svg>
+  </div>
+</div>
+  <header class="site-header xmb-header">
 
+    <div class="container xmb-shell">
+      <div class="xmb-heading">
+        <p class="eyebrow">Community-maintained directory</p>
+        <h1>PSP Homebrew Ports</h1>
+        <p class="subtitle">Browse the library of homebrew ports, recreations, and works in progress.</p>
       </div>
+      <p class="xmb-nav-caption">Browse the library</p>
       <nav id="category-nav" class="category-nav" aria-label="Jump to category"></nav>
     </div>
   </header>
