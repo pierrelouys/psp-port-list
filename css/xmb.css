@@ -603,3 +603,80 @@ input::placeholder, textarea::placeholder { color: #988b7e; }
 }
 .xmb-page-backdrop .xmb-wave .wave-shadow { fill: var(--wave-shadow); }
 .xmb-page-backdrop .xmb-wave .wave-back { fill: var(--wave-back); }
+
+/* Moderation audit trail: show edits as readable before/after glass cards. */
+.edit-history {
+  margin: 0 0 15px;
+  padding: 11px 13px;
+  border: 1px solid rgba(201, 188, 171, .88);
+  border-radius: 11px;
+  background: rgba(235, 226, 214, .58);
+  color: #574d43;
+}
+.edit-history > summary {
+  color: #62564b;
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+.edit-history[open] > summary { margin-bottom: 10px; }
+.edit-history-event + .edit-history-event {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(194, 180, 161, .72);
+}
+.edit-history-meta {
+  margin: 0 0 9px;
+  color: #796e62;
+  font-size: .76rem;
+  font-weight: 650;
+}
+.edit-diff-row + .edit-diff-row { margin-top: 8px; }
+.edit-diff-label {
+  display: block;
+  margin: 0 0 5px;
+  color: #62564b;
+  font-size: .78rem;
+}
+.edit-diff-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+.edit-diff-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(204, 191, 174, .72);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  color: #584e44;
+  font-size: .82rem;
+  line-height: 1.4;
+}
+.edit-diff-side > span:first-child {
+  color: #80756a;
+  font-size: .65rem;
+  font-weight: 750;
+  letter-spacing: .07em;
+}
+.edit-diff-before { background: rgba(222, 214, 204, .58); }
+.edit-diff-after {
+  border-color: color-mix(in srgb, var(--month-color, #e3412a) 22%, #d2c4b1);
+  background: color-mix(in srgb, var(--month-color, #e3412a) 9%, #f5eee4);
+}
+.edit-diff-after > span:first-child { color: color-mix(in srgb, var(--month-color, #e3412a) 54%, #65584c); }
+.edit-diff-arrow {
+  align-self: center;
+  color: #887b6f;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .edit-diff-values { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .edit-diff-arrow { justify-self: center; transform: rotate(90deg); line-height: 1; }
+}

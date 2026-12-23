@@ -98,6 +98,114 @@
     }
   }
 
+  const HISTORY_FIELDS = [
+    ["title", "Title"],
+    ["url", "URL"],
+    ["author", "Author"],
+    ["category", "Category"],
+    ["psp1000", "PSP-1000 compatibility"],
+    ["notes", "Notes"]
+  ];
+
+  function normalizedHistoryValue(field, value) {
+    if (field === "psp1000") {
+      if (value === null || value === undefined) return null;
+      return value === true || value === 1 || value === "true";
+    }
+    return String(value ?? "");
+  }
+
+  function formatHistoryValue(field, value) {
+    if (field === "psp1000") {
+      const normalized = normalizedHistoryValue(field, value);
+      return normalized === null ? "Not set" : normalized ? "Yes" : "No";
+    }
+    if (field === "category") {
+      return CATEGORIES.find((item) => item.id === value)?.name || String(value || "—");
+    }
+    const text = String(value ?? "").trim();
+    return text || "—";
+  }
+
+  function renderHistoryEvent(historyItem) {
+    const changedFields = HISTORY_FIELDS.filter(([field]) =>
+      normalizedHistoryValue(field, historyItem.before?.[field]) !==
+      normalizedHistoryValue(field, historyItem.after?.[field])
+    );
+    if (!changedFields.length) return null;
+
+    const event = document.createElement("section");
+    event.className = "edit-history-event";
+
+    const heading = document.createElement("p");
+    heading.className = "edit-history-meta";
+    const editorLabel = historyItem.editor === "moderator" ? "Moderator edit" : "Visitor edit";
+    const timestamp = new Date(historyItem.changedAt);
+    const dateLabel = Number.isNaN(timestamp.getTime())
+      ? String(historyItem.changedAt || "Date unavailable")
+      : timestamp.toLocaleString();
+    heading.textContent = `${editorLabel} · ${dateLabel}`;
+    event.append(heading);
+
+    changedFields.forEach(([field, label]) => {
+      const row = document.createElement("div");
+      row.className = "edit-diff-row";
+
+      const fieldLabel = document.createElement("strong");
+      fieldLabel.className = "edit-diff-label";
+      fieldLabel.textContent = label;
+
+      const values = document.createElement("div");
+      values.className = "edit-diff-values";
+
+      const before = document.createElement("div");
+      before.className = "edit-diff-side edit-diff-before";
+      const beforeLabel = document.createElement("span");
+      beforeLabel.textContent = "BEFORE";
+      const beforeValue = document.createElement("span");
+      beforeValue.textContent = formatHistoryValue(field, historyItem.before?.[field]);
+      before.append(beforeLabel, beforeValue);
+
+      const arrow = document.createElement("span");
+      arrow.className = "edit-diff-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+
+      const after = document.createElement("div");
+      after.className = "edit-diff-side edit-diff-after";
+      const afterLabel = document.createElement("span");
+      afterLabel.textContent = "AFTER";
+      const afterValue = document.createElement("span");
+      afterValue.textContent = formatHistoryValue(field, historyItem.after?.[field]);
+      after.append(afterLabel, afterValue);
+
+      values.append(before, arrow, after);
+      row.append(fieldLabel, values);
+      event.append(row);
+    });
+
+    return event;
+  }
+
+  function renderEditHistory(entry) {
+    const history = Array.isArray(entry.editHistory) ? entry.editHistory : [];
+    if (!history.length) return null;
+
+    const details = document.createElement("details");
+    details.className = "edit-history";
+    details.open = entry.verified !== true && history[0]?.editor === "visitor";
+
+    const summary = document.createElement("summary");
+    summary.textContent = `Before → after · ${history.length} recorded edit${history.length === 1 ? "" : "s"}`;
+    details.append(summary);
+
+    history.forEach((item) => {
+      const rendered = renderHistoryEvent(item);
+      if (rendered) details.append(rendered);
+    });
+    return details;
+  }
+
   function renderEntries() {
     const container = byId("admin-entries");
     container.replaceChildren();
@@ -197,7 +305,10 @@
       });
 
       actions.append(save, verify, remove);
-      card.append(top, fields, actions);
+      card.append(top);
+      const editHistory = renderEditHistory(entry);
+      if (editHistory) card.append(editHistory);
+      card.append(fields, actions);
       container.append(card);
     });
   }

@@ -155,6 +155,47 @@ async function getEntries(db, includePrivate = false) {
   return (result.results || []).map((row) => serialize(row, includePrivate));
 }
 
+async function getAdminEntries(db) {
+  const entries = await getEntries(db, true);
+  const historyResult = await db.prepare(`
+    SELECT id, entry_id, editor_type, changed_at, before_json, after_json
+    FROM (
+      SELECT id, entry_id, editor_type, changed_at, before_json, after_json,
+        ROW_NUMBER() OVER (PARTITION BY entry_id ORDER BY id DESC) AS history_rank
+      FROM entry_edit_history
+    )
+    WHERE history_rank <= 10
+    ORDER BY id DESC
+  `).all();
+
+  const historyByEntry = new Map();
+  for (const row of historyResult.results || []) {
+    let before;
+    let after;
+    try {
+      before = JSON.parse(row.before_json);
+      after = JSON.parse(row.after_json);
+    } catch {
+      // Ignore malformed historical payloads rather than breaking moderation.
+      continue;
+    }
+    const history = historyByEntry.get(row.entry_id) || [];
+    history.push({
+      id: row.id,
+      editor: row.editor_type,
+      changedAt: row.changed_at,
+      before,
+      after
+    });
+    historyByEntry.set(row.entry_id, history);
+  }
+
+  return entries.map((entry) => ({
+    ...entry,
+    editHistory: historyByEntry.get(entry.id) || []
+  }));
+}
+
 async function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const password = header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -238,21 +279,35 @@ async function handlePublicEdit(request, env, id) {
     return fail(request, "PSP-1000 compatibility must be Yes, No, or not set.", 400);
   }
 
+  const pspValue = psp1000 === null ? null : (psp1000 ? 1 : 0);
   const urlKey = url ? `url:${url}|${category}` : `no-url:${id}`;
   try {
-    const result = await env.DB.prepare(`
-      UPDATE entries
-      SET url = ?, url_key = ?, category = ?, psp1000 = ?, notes = ?, verified = 0
-      WHERE id = ?
-    `).bind(
-      url,
-      urlKey,
-      category,
-      psp1000 === null ? null : (psp1000 ? 1 : 0),
-      notes,
-      id
-    ).run();
-    if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+    // D1 batch is atomic: the snapshot is inserted from the row as it exists
+    // inside the transaction, then the entry is updated. Failed updates roll
+    // back the corresponding history row as well.
+    const results = await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO entry_edit_history (entry_id, editor_type, before_json, after_json)
+        SELECT id, 'visitor',
+          json_object(
+            'title', title, 'url', url, 'author', author,
+            'category', category, 'psp1000', psp1000, 'notes', notes
+          ),
+          json_object(
+            'title', title, 'url', ?, 'author', author,
+            'category', ?, 'psp1000', ?, 'notes', ?
+          )
+        FROM entries
+        WHERE id = ?
+          AND (url IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ?)
+      `).bind(url, category, pspValue, notes, id, url, category, pspValue, notes),
+      env.DB.prepare(`
+        UPDATE entries
+        SET url = ?, url_key = ?, category = ?, psp1000 = ?, notes = ?, verified = 0
+        WHERE id = ?
+      `).bind(url, urlKey, category, pspValue, notes, id)
+    ]);
+    if (!results[1]?.meta?.changes) return fail(request, "Entry not found.", 404);
     // Visitor edits take effect immediately but are flagged for moderator review.
     // Title, author, and original Added date are never writable through this route.
     return response(request, { ok: true, needsVerification: true });
@@ -275,23 +330,44 @@ async function handleAdminUpdate(request, env, id) {
     if (!Object.hasOwn(body, "notes")) body.notes = existing.notes || "";
   }
   const fields = validateFields(body, true, id);
+  const pspValue = fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0);
   try {
-    const result = await env.DB.prepare(`
-      UPDATE entries
-      SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, notes = ?, status = 'approved', verified = ?
-      WHERE id = ?
-    `).bind(
-      fields.title,
-      fields.url,
-      fields.urlKey,
-      fields.author,
-      fields.category,
-      fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
-      fields.notes,
-      fields.verified ? 1 : 0,
-      id
-    ).run();
-    if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+    const results = await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO entry_edit_history (entry_id, editor_type, before_json, after_json)
+        SELECT id, 'moderator',
+          json_object(
+            'title', title, 'url', url, 'author', author,
+            'category', category, 'psp1000', psp1000, 'notes', notes
+          ),
+          json_object(
+            'title', ?, 'url', ?, 'author', ?,
+            'category', ?, 'psp1000', ?, 'notes', ?
+          )
+        FROM entries
+        WHERE id = ?
+          AND (title IS NOT ? OR url IS NOT ? OR author IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ?)
+      `).bind(
+        fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes,
+        id, fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes
+      ),
+      env.DB.prepare(`
+        UPDATE entries
+        SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, notes = ?, status = 'approved', verified = ?
+        WHERE id = ?
+      `).bind(
+        fields.title,
+        fields.url,
+        fields.urlKey,
+        fields.author,
+        fields.category,
+        pspValue,
+        fields.notes,
+        fields.verified ? 1 : 0,
+        id
+      )
+    ]);
+    if (!results[1]?.meta?.changes) return fail(request, "Entry not found.", 404);
     // The Added date is intentionally never changed by edits or category moves.
     return response(request, { ok: true });
   } catch (error) {
@@ -338,7 +414,7 @@ async function route(request, env) {
 
   if (path === "/api/admin/entries" && method === "GET") {
     if (!(await requireAdmin(request, env))) return fail(request, "Unauthorized.", 401);
-    return response(request, await getEntries(env.DB, true));
+    return response(request, await getAdminEntries(env.DB));
   }
 
   const entryMatch = path.match(/^\/api\/admin\/entries\/(\d+)$/);
