@@ -238,10 +238,16 @@
       const state = document.createElement("strong");
       state.textContent = entry.verified === true ? "Verified" : "Needs verification";
       state.className = entry.verified === true ? "verified-state" : "unverified-state";
+      const meta = document.createElement("div");
+      meta.className = "admin-entry-meta";
       const date = document.createElement("span");
       date.className = "admin-entry-date";
       date.textContent = `Added ${entry.added || "—"}`;
-      top.append(state, date);
+      const clicks = document.createElement("span");
+      clicks.className = "admin-entry-clicks";
+      clicks.textContent = `${new Intl.NumberFormat().format(Math.max(0, Number(entry.clicks) || 0))} title clicks`;
+      meta.append(date, clicks);
+      top.append(state, meta);
 
       const fields = document.createElement("div");
       fields.className = "admin-entry-fields";

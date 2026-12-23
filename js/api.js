@@ -28,8 +28,22 @@
     return payload;
   }
 
+  function trackClick(id) {
+    const base = String(window.PSP_API_BASE || "").replace(/\/+$/, "");
+    if (!base || base.includes("REPLACE-WITH-YOUR-WORKER")) return;
+    const endpoint = `${base}/api/entries/${encodeURIComponent(id)}/click`;
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(endpoint)) return;
+    } catch {
+      // Fall through to a keepalive fetch; tracking must never block navigation.
+    }
+    fetch(endpoint, { method: "POST", mode: "cors", credentials: "omit", keepalive: true })
+      .catch(() => { /* A tracking failure must not affect opening the title link. */ });
+  }
+
   window.PSP_API = {
     getEntries: () => request("/api/entries"),
+    trackClick,
     submit: (body) => request("/api/submissions", { method: "POST", body }),
     editEntry: (id, body) => request(`/api/entries/${encodeURIComponent(id)}`, { method: "PATCH", body }),
     login: (password) => request("/api/admin/login", { method: "POST", body: { password } }),

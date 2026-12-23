@@ -680,3 +680,74 @@ input::placeholder, textarea::placeholder { color: #988b7e; }
   .edit-diff-values { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .edit-diff-arrow { justify-self: center; transform: rotate(90deg); line-height: 1; }
 }
+
+/* Lifetime title-link click totals. */
+.click-count-cell {
+  color: #51483f;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+.admin-entry-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+}
+.admin-entry-clicks {
+  color: #51483f;
+  font-size: .82rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Secondary text must remain legible regardless of the month's XMB hue. */
+:root {
+  --muted: #51483f;
+  --accent-strong: color-mix(in srgb, var(--month-color, #e3412a) 28%, #40352d);
+}
+.muted,
+.section-description,
+.field,
+.field-hint,
+.radio-options label,
+.form-message,
+.tag,
+.count-tag,
+.category-description,
+.category-collapsible > .category-description,
+.public-edit-note,
+.site-footer,
+.site-footer a,
+.admin-entry-date,
+.empty-admin,
+.loading-state,
+.sort-indicator,
+.inline-edit-button,
+.entry-notes-row td,
+.edit-history-meta,
+.edit-diff-side > span:first-child,
+.edit-diff-arrow,
+.notice {
+  color: #51483f;
+}
+.site-footer a { text-decoration-color: rgba(81, 72, 63, .45); }
+.site-footer a:hover { color: #352c26; }
+.input::placeholder,
+input::placeholder,
+textarea::placeholder { color: #65594e; opacity: 1; }
+.edit-diff-after > span:first-child { color: #51483f; }
+
+@media (max-width: 560px) {
+  .admin-entry-meta { justify-content: flex-start; }
+}
+.site-footer {
+  padding: 14px 16px;
+  border: 1px solid rgba(212, 199, 184, .9);
+  border-radius: 12px;
+  background: rgba(247, 241, 232, .88);
+  backdrop-filter: blur(9px);
+}

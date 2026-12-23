@@ -134,7 +134,8 @@ function serialize(row, includePrivate = false) {
     category: row.category,
     psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
     added: row.added,
-    notes: row.notes || ""
+    notes: row.notes || "",
+    clicks: Math.max(0, Number(row.clicks) || 0)
   };
   // The verification flag is deliberately omitted from the public API payload.
   if (includePrivate) {
@@ -149,7 +150,7 @@ async function getEntries(db, includePrivate = false) {
     ? "verified ASC, added DESC, id DESC"
     : "CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
   const result = await db.prepare(`
-    SELECT id, title, url, author, category, psp1000, status, verified, added, notes
+    SELECT id, title, url, author, category, psp1000, status, verified, added, notes, clicks
     FROM entries ORDER BY ${ordering}
   `).all();
   return (result.results || []).map((row) => serialize(row, includePrivate));
@@ -250,6 +251,16 @@ async function handleLogin(request, env) {
   return response(request, { ok: true });
 }
 
+
+async function handleEntryClick(request, env, id) {
+  // Count title-link activations with one atomic D1 write. This endpoint is
+  // intentionally fire-and-forget from the browser and never gates navigation.
+  const result = await env.DB.prepare(
+    "UPDATE entries SET clicks = clicks + 1 WHERE id = ?"
+  ).bind(id).run();
+  if (!result.meta?.changes) return fail(request, "Entry not found.", 404);
+  return response(request, { ok: true });
+}
 
 async function handlePublicEdit(request, env, id) {
   const body = await readJson(request);
@@ -403,6 +414,13 @@ async function route(request, env) {
   }
   if (method === "POST" && path === "/api/admin/login") {
     return await handleLogin(request, env);
+  }
+
+  const clickMatch = path.match(/^\/api\/entries\/(\d+)\/click$/);
+  if (clickMatch && method === "POST") {
+    const id = Number(clickMatch[1]);
+    if (!Number.isSafeInteger(id) || id < 1) return fail(request, "Invalid entry ID.", 400);
+    return await handleEntryClick(request, env, id);
   }
 
   const publicEntryMatch = path.match(/^\/api\/entries\/(\d+)$/);

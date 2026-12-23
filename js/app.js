@@ -30,6 +30,7 @@
       case 1: return String(entry.author || "");
       case 2: return entry.psp1000 === false ? "0 No" : entry.psp1000 === true ? "1 Yes" : "2 Not set";
       case 3: return dateValue(entry.added) === "—" ? "" : dateValue(entry.added);
+      case 4: return Math.max(0, Number(entry.clicks) || 0);
       default: return "";
     }
   }
@@ -220,7 +221,7 @@
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
     const tbody = document.createElement("tbody");
-    const headers = ["Title", "Author", "PSP-1000", "Added"];
+    const headers = ["Title", "Author", "PSP-1000", "Added", "Clicks"];
     // Every table starts sorted by Title (A–Z). Header clicks can change the sort afterwards.
     const sortStates = headers.map(() => 0);
     sortStates[0] = 1;
@@ -296,6 +297,9 @@
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.textContent = title;
+          link.addEventListener("click", (event) => {
+            if (event.isTrusted) window.PSP_API.trackClick(entry.id);
+          });
           titleWrap.append(link);
         } else {
           const titleText = document.createElement("span");
@@ -320,6 +324,7 @@
         row.append(makeCell(entry.author || "—"));
         row.append(makeCell(pspValue(entry.psp1000), "status-cell"));
         row.append(makeCell(dateValue(entry.added), "date-cell"));
+        row.append(makeCell(new Intl.NumberFormat().format(Math.max(0, Number(entry.clicks) || 0)), "click-count-cell"));
         const notesRow = makeNotesRow(entry.notes, headers.length);
         tbody.append(row, editorRow);
         if (notesRow) tbody.append(notesRow);

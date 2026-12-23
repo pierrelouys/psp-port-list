@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 // PSP Port List updater.
-// This adds the optional notes column and edit-history table, keeps the D1
+// This adds the optional notes column, edit-history table and title click counter, keeps the D1
 // verification flag intact, and deploys the Worker with its current API code.
 // It never creates another database, touches existing Title/URL data, pushes commits,
 // or publishes GitHub Pages.
@@ -19,6 +19,7 @@ const FRONTEND_CONFIG = path.join(ROOT, "js", "config.js");
 const VERIFICATION_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0002-add-verification.sql");
 const NOTES_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0003-add-notes.sql");
 const EDIT_HISTORY_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0004-add-entry-edit-history.sql");
+const CLICK_COUNT_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0005-add-click-count.sql");
 const NPM_COMMAND = process.platform === "win32" ? "npx.cmd" : "npx";
 const WRANGLER = "wrangler@4.86.0";
 const DATABASE_NAME = "psp-port-list";
@@ -181,6 +182,28 @@ async function ensureEditHistoryTable() {
   }
 }
 
+async function ensureClickCountColumn() {
+  console.log("\nChecking the entry title-click counter...");
+  try {
+    queryRemote("SELECT clicks FROM entries LIMIT 0;");
+    console.log("The clicks column already exists; no D1 schema change is needed.");
+  } catch (error) {
+    const detail = String(error.message || error);
+    if (!/no such column:\s*clicks/i.test(detail)) throw error;
+    console.log("The clicks column is missing. Applying the click-counter migration...");
+    const relativeMigration = path.relative(ROOT, CLICK_COUNT_MIGRATION_FILE).replace(/\\/g, "/");
+    const migration = runWrangler([
+      "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
+      "--yes", "--config", "worker/wrangler.toml"
+    ], { allowFailure: true, quiet: true });
+    if (migration.status !== 0 && !/duplicate column name\s*:\s*clicks/i.test(migration.combined)) {
+      throw new Error(`Click-counter migration failed.\n${migration.combined.slice(-6000)}`);
+    }
+    queryRemote("SELECT clicks FROM entries LIMIT 0;");
+    console.log("The title-click counter is ready; existing entries start at zero.");
+  }
+}
+
 function extractWorkerUrl(text) {
   const matches = text.match(/https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev/gi) || [];
   return matches.length ? matches[matches.length - 1].replace(/\/$/, "") : null;
@@ -235,7 +258,7 @@ async function deployWorker() {
 }
 
 async function main() {
-  console.log("PSP Port List — moderation edit-history update\n");
+  console.log("PSP Port List — edit history and title-click tracking update\n");
   await prepareWindowsNpmDirectories();
   await ensureConfiguredDatabase();
   console.log("This update will:");
@@ -244,9 +267,11 @@ async function main() {
   console.log("  • Mark visitor-edited entries unverified for moderator re-check");
   console.log("  • Add the optional notes field if it is not already present");
   console.log("  • Add a D1 edit-history table for visitor and moderator before/after snapshots");
+  console.log("  • Add a lifetime click counter for each entry's title link (existing entries start at zero)");
   console.log("  • Preserve the existing entries and record future field changes atomically");
   console.log("  • Preserve the existing D1 database, entries, and ADMIN_PASSWORD secret");
-  console.log("The edit history is only available through the password-protected moderation API; the public entries API remains unchanged.");
+  console.log("Edit history remains available only through the password-protected moderation API; public entries include only the lifetime click count.");
+  console.log("Each title-link click is tracked with one non-blocking Worker request and one atomic D1 row update.");
   console.log("It will NOT create another account or database, change backup configuration, push commits, or publish GitHub Pages.\n");
 
   if (!(await yesNo("Proceed with the D1 schema update and Worker deployment?"))) {
@@ -261,6 +286,7 @@ async function main() {
   await ensureVerificationColumn();
   await ensureNotesColumn();
   await ensureEditHistoryTable();
+  await ensureClickCountColumn();
   const workerUrl = await deployWorker();
 
   console.log("\n============================================================");
@@ -268,6 +294,7 @@ async function main() {
   console.log(`Worker API: ${workerUrl}`);
   console.log(`Public list download (same endpoint used by the website): ${workerUrl}/api/entries`);
   console.log("Visitor and moderator field edits are now retained in the private moderation history.");
+  console.log("Title-link click tracking is now active; click totals are included in the public list and moderation API.");
   console.log("Visitors can edit URL, category, PSP-1000 compatibility, and optional notes (max 300 chars); edits require moderator re-check.");
   console.log("Public edit limit: 50 requests per IP per hour.");
   console.log("============================================================");
