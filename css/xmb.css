@@ -751,3 +751,216 @@ textarea::placeholder { color: #65594e; opacity: 1; }
   background: rgba(247, 241, 232, .88);
   backdrop-filter: blur(9px);
 }
+
+/* Community highlights: a neutral XMB glass treatment that stays legible in every monthly theme. */
+.community-highlights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  gap: 18px;
+  margin: 0 0 30px;
+}
+.highlight-panel {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid rgba(112, 83, 61, .28);
+  border-radius: 17px;
+  color: #3e342c;
+  background: linear-gradient(145deg, rgba(249, 244, 236, .94), rgba(229, 217, 202, .90));
+  box-shadow: 0 12px 30px rgba(48, 31, 20, .13), inset 0 1px 0 rgba(255,255,255,.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.highlight-panel::before {
+  position: absolute;
+  z-index: -1;
+  top: -74px;
+  right: -66px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--month-color, #e3412a) 22%, transparent), transparent 69%);
+  content: "";
+  pointer-events: none;
+}
+.highlight-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.highlight-eyebrow {
+  margin: 0 0 5px;
+  color: #735a45;
+  font-size: .67rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.highlight-heading h2 {
+  margin: 0;
+  color: #3b3028;
+  font-size: clamp(1.05rem, 2vw, 1.32rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.highlight-heading-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(124, 91, 62, .25);
+  border-radius: 13px;
+  color: #684e39;
+  background: linear-gradient(145deg, rgba(255,255,255,.8), rgba(224,207,185,.72));
+  box-shadow: 0 3px 10px rgba(58, 39, 24, .09);
+  font-size: 1.2rem;
+}
+.featured-heading-icon { color: #81502e; font-size: 1.65rem; }
+.top-clicks-podium {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: "second first third";
+  align-items: end;
+  gap: 9px;
+  min-height: 166px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.top-clicks-place {
+  display: flex;
+  min-width: 0;
+  min-height: 124px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 8px 11px;
+  border: 1px solid rgba(119, 92, 68, .21);
+  border-bottom-width: 3px;
+  border-radius: 12px 12px 9px 9px;
+  text-align: center;
+  background: linear-gradient(160deg, rgba(255,255,255,.70), rgba(224,211,194,.80));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 5px 13px rgba(50,34,22,.07);
+}
+.top-clicks-place.rank-1 { grid-area: first; min-height: 154px; border-color: rgba(165, 121, 54, .48); background: linear-gradient(160deg, rgba(255,250,231,.96), rgba(231,211,169,.88)); }
+.top-clicks-place.rank-2 { grid-area: second; }
+.top-clicks-place.rank-3 { grid-area: third; }
+.top-clicks-medal {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 1px solid rgba(111, 84, 55, .28);
+  border-radius: 50%;
+  color: #fffdf8;
+  background: linear-gradient(145deg, #9f7a43, #72532f);
+  box-shadow: 0 3px 8px rgba(44, 31, 19, .19);
+  font-size: .78rem;
+  font-weight: 850;
+}
+.rank-1 .top-clicks-medal { color: #fff9e9; background: linear-gradient(145deg, #d5a846, #99702d); }
+.rank-2 .top-clicks-medal { background: linear-gradient(145deg, #9b9d9e, #64696b); }
+.rank-3 .top-clicks-medal { background: linear-gradient(145deg, #b8815b, #805239); }
+.top-clicks-title {
+  width: 100%;
+  color: #3d332b;
+  font-size: .84rem;
+  font-weight: 800;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+.spotlight-entry-link { color: #49372b; text-decoration-color: rgba(73,55,43,.35); text-underline-offset: 3px; }
+.spotlight-entry-link:hover { color: #251b15; text-decoration-color: currentColor; }
+.top-clicks-author {
+  max-width: 100%;
+  margin-top: 4px;
+  color: #6b5b4d;
+  font-size: .69rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.top-clicks-total {
+  margin-top: 8px;
+  color: #59432f;
+  font-size: .76rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.highlight-loading {
+  grid-column: 1 / -1;
+  margin: auto;
+  color: #67594c;
+  font-size: .88rem;
+}
+.featured-port-card {
+  position: relative;
+  display: flex;
+  min-height: 166px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  padding: 17px 19px;
+  border: 1px solid rgba(117, 82, 54, .24);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 92% 10%, color-mix(in srgb, var(--month-color, #e3412a) 25%, transparent), transparent 59%),
+    linear-gradient(125deg, rgba(255,255,255,.74), rgba(222,207,188,.84));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 16px rgba(50,34,22,.07);
+}
+.featured-port-date {
+  margin-bottom: 11px;
+  color: #685748;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+.featured-port-pick-label {
+  margin-bottom: 5px;
+  color: #81542f;
+  font-size: .66rem;
+  font-weight: 850;
+  letter-spacing: .15em;
+}
+.featured-port-title {
+  margin: 0;
+  color: #382d25;
+  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  font-weight: 850;
+  line-height: 1.14;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.featured-port-link { color: #3c2b21; text-decoration-color: rgba(60,43,33,.3); text-underline-offset: 4px; }
+.featured-port-link:hover { color: #211710; text-decoration-color: currentColor; }
+.featured-port-details {
+  margin: 8px 0 0;
+  color: #5f5043;
+  font-size: .8rem;
+  font-weight: 750;
+}
+.featured-port-no-link {
+  margin-top: 10px;
+  color: #665344;
+  font-size: .76rem;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .community-highlights { grid-template-columns: 1fr; gap: 13px; }
+}
+@media (max-width: 420px) {
+  .highlight-panel { padding: 16px 13px; }
+  .top-clicks-podium { gap: 6px; min-height: 158px; }
+  .top-clicks-place { min-height: 119px; padding: 10px 5px 9px; }
+  .top-clicks-place.rank-1 { min-height: 145px; }
+  .top-clicks-title { font-size: .77rem; }
+  .top-clicks-author { font-size: .65rem; }
+  .top-clicks-total { font-size: .69rem; }
+  .featured-port-card { padding: 15px; }
+}

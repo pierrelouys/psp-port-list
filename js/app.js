@@ -24,6 +24,149 @@
     return cell;
   }
 
+  function makeTrackedEntryLink(entry, className) {
+    const link = document.createElement("a");
+    link.href = entry.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = String(entry.title || entry.url || "Untitled");
+    if (className) link.className = className;
+    link.addEventListener("click", (event) => {
+      if (event.isTrusted && entry.id !== undefined && entry.id !== null) {
+        window.PSP_API.trackClick(entry.id);
+      }
+    });
+    return link;
+  }
+
+  function compareStableText(left, right) {
+    const a = String(left ?? "");
+    const b = String(right ?? "");
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+
+  function hashForDailyPick(value) {
+    // FNV-1a: deterministic across browsers, visitors and page loads.
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return hash >>> 0;
+  }
+
+  function renderCommunityHighlights(entries) {
+    const topList = byId("top-clicks-list");
+    const featuredContent = byId("featured-port-content");
+    if (!topList || !featuredContent) return;
+
+    const ranked = [...entries].sort((left, right) => {
+      const clickDifference = (Number(right.clicks) || 0) - (Number(left.clicks) || 0);
+      if (clickDifference) return clickDifference;
+      return compareStableText(left.title || left.url, right.title || right.url);
+    }).slice(0, 3);
+
+    topList.replaceChildren();
+    if (!ranked.length) {
+      const empty = document.createElement("li");
+      empty.className = "highlight-loading";
+      empty.textContent = "No ports to rank yet.";
+      topList.append(empty);
+    } else {
+      ranked.forEach((entry, index) => {
+        const rank = index + 1;
+        const item = document.createElement("li");
+        item.className = `top-clicks-place rank-${rank}`;
+
+        const medal = document.createElement("span");
+        medal.className = "top-clicks-medal";
+        medal.textContent = ["1", "2", "3"][index];
+        medal.setAttribute("aria-label", `Rank ${rank}`);
+
+        const title = document.createElement("div");
+        title.className = "top-clicks-title";
+        if (entry.url) {
+          title.append(makeTrackedEntryLink(entry, "spotlight-entry-link"));
+        } else {
+          title.textContent = String(entry.title || "Untitled");
+        }
+
+        const author = document.createElement("div");
+        author.className = "top-clicks-author";
+        author.textContent = entry.author ? String(entry.author) : "Unknown author";
+
+        const total = document.createElement("div");
+        total.className = "top-clicks-total";
+        const count = Math.max(0, Number(entry.clicks) || 0);
+        total.textContent = `${new Intl.NumberFormat().format(count)} ${count === 1 ? "click" : "clicks"}`;
+
+        item.append(medal, title, author, total);
+        topList.append(item);
+      });
+    }
+
+    const eligible = entries.filter((entry) =>
+      ["tier1", "tier2", "tier3"].includes(String(entry.category || ""))
+    );
+    featuredContent.replaceChildren();
+
+    if (!eligible.length) {
+      const empty = document.createElement("p");
+      empty.className = "highlight-loading";
+      empty.textContent = "No eligible Tier 1–3 ports are available yet.";
+      featuredContent.append(empty);
+      return;
+    }
+
+    // A UTC date seed makes the choice identical for all visitors using the
+    // same public directory data. Sorting keys removes dependence on API order.
+    const utcDay = new Date().toISOString().slice(0, 10);
+    const selected = eligible
+      .map((entry) => {
+        const stableKey = String(entry.id ?? entry.url ?? entry.title ?? "");
+        return { entry, stableKey, score: hashForDailyPick(`${utcDay}|${stableKey}`) };
+      })
+      .sort((left, right) => left.score - right.score || compareStableText(left.stableKey, right.stableKey))[0].entry;
+
+    const category = CATEGORIES.find((item) => item.id === selected.category);
+    const categoryName = category ? category.name : "Tier 1–3";
+    const dateLabel = new Intl.DateTimeFormat(undefined, {
+      timeZone: "UTC", month: "long", day: "numeric", year: "numeric"
+    }).format(new Date(`${utcDay}T00:00:00Z`));
+
+    const card = document.createElement("article");
+    card.className = "featured-port-card";
+
+    const date = document.createElement("div");
+    date.className = "featured-port-date";
+    date.textContent = `${dateLabel} · UTC`;
+
+    const pickLabel = document.createElement("div");
+    pickLabel.className = "featured-port-pick-label";
+    pickLabel.textContent = "TODAY'S PICK";
+
+    const title = document.createElement("h3");
+    title.className = "featured-port-title";
+    if (selected.url) {
+      title.append(makeTrackedEntryLink(selected, "featured-port-link"));
+    } else {
+      title.textContent = String(selected.title || "Untitled");
+    }
+
+    const details = document.createElement("p");
+    details.className = "featured-port-details";
+    details.textContent = `${selected.author ? `${selected.author}  ·  ` : ""}${categoryName}`;
+
+    card.append(date, pickLabel, title, details);
+    if (!selected.url) {
+      const noLink = document.createElement("span");
+      noLink.className = "featured-port-no-link";
+      noLink.textContent = "No public link available";
+      card.append(noLink);
+    }
+    featuredContent.append(card);
+  }
+
   function sortValue(entry, columnIndex) {
     switch (columnIndex) {
       case 0: return String(entry.title || entry.url || "Untitled");
@@ -406,6 +549,7 @@
       const holder = document.querySelector(`[data-category-table="${category.id}"]`);
       holder.replaceChildren(makeTable(entries, "No entries in this category yet."));
     });
+    renderCommunityHighlights(rows);
     byId("loading").classList.add("hidden");
   }
 
