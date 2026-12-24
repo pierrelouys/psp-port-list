@@ -14,14 +14,71 @@
   ];
 
   const byId = (id) => document.getElementById(id);
-  const pspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "—";
+  const pspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "❔";
+  const categoryTileLists = new Map();
+
+  function getHttpsImageUrl(value) {
+    const raw = String(value || "").trim();
+    let parsed = null;
+    try { parsed = new URL(raw); } catch { /* Invalid URL. */ }
+    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+    return raw;
+  }
   const dateValue = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "—";
 
-  function makeCell(text, className) {
-    const cell = document.createElement("td");
-    cell.textContent = text;
-    if (className) cell.className = className;
-    return cell;
+  function makeImageUrlPreview(initialUrl = "") {
+    const preview = document.createElement("span");
+    preview.className = "image-url-preview";
+    preview.hidden = true;
+    const image = document.createElement("img");
+    image.alt = "Port screenshot preview";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "strict-origin-when-cross-origin";
+    const caption = document.createElement("span");
+    caption.textContent = "Screenshot preview";
+    preview.append(image, caption);
+
+    function update(value) {
+      const raw = String(value || "").trim();
+      const imageUrl = getHttpsImageUrl(raw);
+      if (!imageUrl) {
+        image.removeAttribute("src");
+        preview.hidden = true;
+        return;
+      }
+      preview.hidden = false;
+      image.hidden = false;
+      image.src = imageUrl;
+    }
+
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      caption.textContent = "Image could not be loaded";
+    });
+    image.addEventListener("load", () => {
+      caption.textContent = "Screenshot preview";
+    });
+    update(initialUrl);
+    return { element: preview, update };
+  }
+
+  function appendScreenshot(card, entry) {
+    const raw = String(entry.imageUrl || "").trim();
+    if (!raw) return;
+    const imageUrl = getHttpsImageUrl(raw);
+    if (!imageUrl) return;
+    const figure = document.createElement("figure");
+    figure.className = "port-tile-screenshot";
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = `Screenshot of ${String(entry.title || "this port")} running on PSP`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "strict-origin-when-cross-origin";
+    image.addEventListener("error", () => figure.remove(), { once: true });
+    figure.append(image);
+    card.append(figure);
   }
 
   function makeTrackedEntryLink(entry, className) {
@@ -185,19 +242,30 @@
     });
   }
 
-  function createEditRow(entry, columnCount) {
-    const editRow = document.createElement("tr");
-    editRow.className = "entry-edit-row hidden";
-    const cell = document.createElement("td");
-    cell.colSpan = columnCount;
-    const panel = document.createElement("div");
-    panel.className = "public-edit-panel";
+  function createEditDialog(entry) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "public-edit-dialog";
+    dialog.setAttribute("aria-label", `Edit ${String(entry.title || "entry")}`);
 
-    const heading = document.createElement("strong");
-    heading.textContent = "Edit entry";
+    const content = document.createElement("div");
+    content.className = "public-edit-dialog-content";
+
+    const header = document.createElement("div");
+    header.className = "public-edit-dialog-header";
+    const heading = document.createElement("h2");
+    heading.className = "public-edit-dialog-title";
+    heading.textContent = "Suggest an edit";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "public-edit-dialog-close";
+    close.setAttribute("aria-label", "Close edit dialog");
+    close.textContent = "×";
+    close.addEventListener("click", () => dialog.close());
+    header.append(heading, close);
+
     const note = document.createElement("p");
     note.className = "field-hint public-edit-note";
-    note.textContent = "Title and author cannot be changed. URL, category, PSP-1000 compatibility, and optional notes can be edited. Changes appear immediately and are flagged for moderator re-check.";
+    note.textContent = "Title and author cannot be changed. URL, port screenshot, category, PSP-1000 compatibility, and optional notes can be edited. Changes appear immediately and are flagged for moderator re-check.";
 
     const form = document.createElement("form");
     form.className = "public-edit-form";
@@ -206,18 +274,39 @@
 
     const urlLabel = document.createElement("label");
     urlLabel.className = "field";
+    const urlLabelRow = document.createElement("span");
+    urlLabelRow.className = "field-inline-label";
     const urlCaption = document.createElement("span");
+    urlCaption.className = "field-label-title";
     urlCaption.textContent = "URL (optional)";
+    const urlHint = document.createElement("span");
+    urlHint.className = "field-hint";
+    urlHint.textContent = "No copyrighted game assets in linked pages.";
+    urlLabelRow.append(urlCaption, urlHint);
     const urlInput = document.createElement("input");
     urlInput.type = "url";
     urlInput.name = "url";
     urlInput.maxLength = 2048;
     urlInput.value = entry.url || "";
     urlInput.placeholder = "https://…";
-    const urlHint = document.createElement("span");
-    urlHint.className = "field-hint";
-    urlHint.textContent = "Do not link pages or repositories containing copyrighted game assets; leave blank instead.";
-    urlLabel.append(urlCaption, urlInput, urlHint);
+    urlLabel.append(urlLabelRow, urlInput);
+
+    const imageUrlLabel = document.createElement("label");
+    imageUrlLabel.className = "field field-wide";
+    const imageUrlCaption = document.createElement("span");
+    imageUrlCaption.textContent = "Port screenshot image URL (optional)";
+    const imageUrlInput = document.createElement("input");
+    imageUrlInput.type = "url";
+    imageUrlInput.name = "imageUrl";
+    imageUrlInput.maxLength = 2048;
+    imageUrlInput.value = entry.imageUrl || "";
+    imageUrlInput.placeholder = "https://…";
+    const imageUrlHint = document.createElement("span");
+    imageUrlHint.className = "field-hint";
+    imageUrlHint.textContent = "Use a screenshot of this PSP port—not promo art or a screenshot of the original game.";
+    const imagePreview = makeImageUrlPreview(imageUrlInput.value);
+    imageUrlInput.addEventListener("input", () => imagePreview.update(imageUrlInput.value));
+    imageUrlLabel.append(imageUrlCaption, imageUrlInput, imageUrlHint, imagePreview.element);
 
     const categoryLabel = document.createElement("label");
     categoryLabel.className = "field";
@@ -260,13 +349,13 @@
     notesCaption.textContent = "Notes (optional, up to 300 characters)";
     const notesInput = document.createElement("textarea");
     notesInput.name = "notes";
-    notesInput.rows = 2;
+    notesInput.rows = 3;
     notesInput.maxLength = 300;
     notesInput.value = entry.notes || "";
     notesInput.placeholder = "Optional details about the port…";
     notesLabel.append(notesCaption, notesInput);
 
-    grid.append(urlLabel, categoryLabel, pspLabel, notesLabel);
+    grid.append(urlLabel, imageUrlLabel, categoryLabel, pspLabel, notesLabel);
     const honeypot = document.createElement("div");
     honeypot.className = "website-field";
     honeypot.setAttribute("aria-hidden", "true");
@@ -280,212 +369,342 @@
     honeypotLabel.append(honeypotInput);
     honeypot.append(honeypotLabel);
 
+    const status = document.createElement("p");
+    status.className = "form-message public-edit-dialog-message";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+
     const actions = document.createElement("div");
     actions.className = "public-edit-actions";
     const save = document.createElement("button");
     save.type = "submit";
-    save.className = "button primary small";
+    save.className = "button primary";
     save.textContent = "Save changes";
     const cancel = document.createElement("button");
     cancel.type = "button";
-    cancel.className = "button secondary small";
+    cancel.className = "button secondary";
     cancel.textContent = "Cancel";
-    cancel.addEventListener("click", () => editRow.classList.add("hidden"));
+    cancel.addEventListener("click", () => dialog.close());
     actions.append(save, cancel);
 
-    form.append(grid, honeypot, actions);
+    form.append(grid, honeypot, status, actions);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       save.disabled = true;
       save.textContent = "Saving…";
+      status.textContent = "";
+      status.className = "form-message public-edit-dialog-message";
       try {
-        const pspValue = pspSelect.value;
+        const psp = pspSelect.value;
         await window.PSP_API.editEntry(entry.id, {
           url: urlInput.value.trim(),
+          imageUrl: imageUrlInput.value.trim(),
           category: categorySelect.value,
-          psp1000: pspValue === "null" ? null : pspValue === "true",
+          psp1000: psp === "null" ? null : psp === "true",
           notes: notesInput.value,
           website: honeypotInput.value
         });
         setMessage(byId("public-edit-message"), "Entry updated. It remains visible and has been flagged for moderator re-check.", "success");
+        dialog.close();
         await loadBoard();
       } catch (error) {
-        setMessage(byId("public-edit-message"), error.message, "error");
+        setMessage(status, error.message, "error");
       } finally {
         save.disabled = false;
         save.textContent = "Save changes";
       }
     });
 
-    panel.append(heading, note, form);
-    cell.append(panel);
-    editRow.append(cell);
-    return editRow;
+    content.append(header, note, form);
+    dialog.append(content);
+    return dialog;
   }
 
-  function makeNotesRow(notes, columnCount) {
-    const text = typeof notes === "string" ? notes.trim() : "";
-    if (!text) return null;
-    const row = document.createElement("tr");
-    row.className = "entry-notes-row";
-    const cell = document.createElement("td");
-    cell.colSpan = columnCount;
-    const label = document.createElement("strong");
-    label.className = "entry-notes-label";
-    label.textContent = "Notes: ";
-    const content = document.createElement("span");
-    content.className = "entry-notes-content";
-    content.textContent = text;
-    cell.append(label, content);
-    row.append(cell);
-    return row;
-  }
+  const TILE_BATCH_SIZE = 18;
 
-  function reorderRows(tbody, compareRows) {
-    const pairs = Array.from(tbody.querySelectorAll("tr[data-sort-values]")).map((row) => {
-      let next = row.nextElementSibling;
-      const editor = next?.classList.contains("entry-edit-row") ? next : null;
-      if (editor) next = editor.nextElementSibling;
-      const notes = next?.classList.contains("entry-notes-row") ? next : null;
-      return { row, editor, notes };
-    });
-    pairs.sort(compareRows);
-    pairs.forEach(({ row, editor, notes }) => {
-      tbody.append(row);
-      if (editor) tbody.append(editor);
-      if (notes) tbody.append(notes);
-    });
-  }
+  function createEntryTile(entry, options = {}) {
+    const card = document.createElement("article");
+    card.className = "port-tile";
 
-  function makeTable(entries, emptyText) {
-    const wrap = document.createElement("div");
-    wrap.className = "table-wrap";
-    const table = document.createElement("table");
-    const thead = document.createElement("thead");
-    const headerRow = document.createElement("tr");
-    const tbody = document.createElement("tbody");
-    const headers = ["Title", "Author", "PSP-1000", "Added", "Clicks"];
-    // Every table starts sorted by Title (A–Z). Header clicks can change the sort afterwards.
-    const sortStates = headers.map(() => 0);
-    sortStates[0] = 1;
-
-    headers.forEach((label, columnIndex) => {
-      const th = document.createElement("th");
-      th.scope = "col";
-      th.setAttribute("aria-sort", "none");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "sort-button";
-      button.setAttribute("aria-label", `Sort by ${label}`);
-      const caption = document.createElement("span");
-      caption.textContent = label;
-      const indicator = document.createElement("span");
-      indicator.className = "sort-indicator";
-      indicator.setAttribute("aria-hidden", "true");
-      indicator.textContent = "↕";
-      button.append(caption, indicator);
-      button.addEventListener("click", () => {
-        const direction = sortStates[columnIndex] === 1 ? -1 : 1;
-        sortStates.fill(0);
-        sortStates[columnIndex] = direction;
-
-        Array.from(thead.querySelectorAll("th")).forEach((header, index) => {
-          const active = index === columnIndex;
-          header.setAttribute("aria-sort", active
-            ? (direction === 1 ? "ascending" : "descending")
-            : "none");
-          const mark = header.querySelector(".sort-indicator");
-          if (mark) mark.textContent = active ? (direction === 1 ? "↑" : "↓") : "↕";
-        });
-
-        reorderRows(tbody, (a, b) => {
-          const aValues = JSON.parse(a.row.dataset.sortValues);
-          const bValues = JSON.parse(b.row.dataset.sortValues);
-          const compared = compareSortValues(aValues[columnIndex], bValues[columnIndex]);
-          return compared === 0
-            ? Number(a.row.dataset.originalIndex) - Number(b.row.dataset.originalIndex)
-            : compared * direction;
-        });
-      });
-      th.append(button);
-      headerRow.append(th);
-    });
-    // Reflect the default Title A–Z sort in the headers immediately.
-    const titleHeader = headerRow.querySelector("th");
-    titleHeader.setAttribute("aria-sort", "ascending");
-    titleHeader.querySelector(".sort-indicator").textContent = "↑";
-    thead.append(headerRow);
-
-    if (!entries.length) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = headers.length;
-      cell.className = "empty-cell";
-      cell.textContent = emptyText;
-      row.append(cell);
-      tbody.append(row);
+    const top = document.createElement("div");
+    top.className = "port-tile-top";
+    const title = document.createElement("h3");
+    title.className = "port-tile-title";
+    if (entry.url) {
+      title.append(makeTrackedEntryLink(entry, "url-link"));
     } else {
-      entries.forEach((entry, originalIndex) => {
-        const row = document.createElement("tr");
-        row.dataset.originalIndex = String(originalIndex);
-        row.dataset.sortValues = JSON.stringify(headers.map((_, index) => sortValue(entry, index)));
-        const titleCell = document.createElement("td");
-        const titleWrap = document.createElement("div");
-        titleWrap.className = "entry-title-wrap";
-        const title = String(entry.title || entry.url || "Untitled");
-        if (entry.url) {
-          const link = document.createElement("a");
-          link.className = "url-link";
-          link.href = entry.url;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = title;
-          link.addEventListener("click", (event) => {
-            if (event.isTrusted) window.PSP_API.trackClick(entry.id);
-          });
-          titleWrap.append(link);
-        } else {
-          const titleText = document.createElement("span");
-          titleText.textContent = title;
-          titleWrap.append(titleText);
-        }
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "inline-edit-button";
-        editButton.textContent = "Edit";
-        const editorRow = createEditRow(entry, headers.length);
-        editButton.setAttribute("aria-expanded", "false");
-        editButton.addEventListener("click", () => {
-          const willOpen = editorRow.classList.contains("hidden");
-          editorRow.classList.toggle("hidden", !willOpen);
-          editButton.setAttribute("aria-expanded", String(willOpen));
-          editButton.textContent = willOpen ? "Close" : "Edit";
-        });
-        titleWrap.append(editButton);
-        titleCell.append(titleWrap);
-        row.append(titleCell);
-        row.append(makeCell(entry.author || "—"));
-        row.append(makeCell(pspValue(entry.psp1000), "status-cell"));
-        row.append(makeCell(dateValue(entry.added), "date-cell"));
-        row.append(makeCell(new Intl.NumberFormat().format(Math.max(0, Number(entry.clicks) || 0)), "click-count-cell"));
-        const notesRow = makeNotesRow(entry.notes, headers.length);
-        tbody.append(row, editorRow);
-        if (notesRow) tbody.append(notesRow);
-      });
+      title.textContent = String(entry.title || "Untitled");
     }
 
-    // Sort rows by the displayed Title value on every initial render/load.
-    reorderRows(tbody, (a, b) => {
-      const aTitle = JSON.parse(a.row.dataset.sortValues)[0];
-      const bTitle = JSON.parse(b.row.dataset.sortValues)[0];
-      const compared = compareSortValues(aTitle, bTitle);
-      return compared === 0
-        ? Number(a.row.dataset.originalIndex) - Number(b.row.dataset.originalIndex)
-        : compared;
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "inline-edit-button";
+    editButton.textContent = "Edit";
+    editButton.setAttribute("aria-expanded", "false");
+    const editDialog = createEditDialog(entry);
+    editDialog.addEventListener("close", () => {
+      editButton.setAttribute("aria-expanded", "false");
+      editDialog.remove();
+      if (editButton.isConnected) editButton.focus();
     });
+    editDialog.addEventListener("click", (event) => {
+      // Clicking the dimmed backdrop closes the dialog; clicks inside the card do not.
+      if (event.target === editDialog) editDialog.close();
+    });
+    editButton.setAttribute("aria-haspopup", "dialog");
+    editButton.setAttribute("aria-expanded", "false");
+    editButton.addEventListener("click", () => {
+      if (editDialog.open) return;
+      if (!editDialog.isConnected) document.body.append(editDialog);
+      editDialog.showModal();
+      editButton.setAttribute("aria-expanded", "true");
+    });
+    top.append(title, editButton);
 
-    table.append(thead, tbody);
-    wrap.append(table);
+    const author = document.createElement("p");
+    author.className = "port-tile-author";
+    author.textContent = entry.author ? String(entry.author) : "Unknown author";
+
+    const meta = document.createElement("div");
+    meta.className = "port-tile-meta";
+    const compatibility = document.createElement("span");
+    compatibility.className = "port-tile-chip compatibility-chip";
+    compatibility.textContent = `PSP-1000: ${pspValue(entry.psp1000)}`;
+    compatibility.title = entry.psp1000 === true
+      ? "Works on PSP-1000"
+      : entry.psp1000 === false
+        ? "Does not work on PSP-1000"
+        : "PSP-1000 compatibility unknown";
+    compatibility.setAttribute("aria-label", compatibility.title);
+    meta.append(compatibility);
+
+    if (options.showCategory) {
+      const categoryChip = document.createElement("span");
+      categoryChip.className = "port-tile-category";
+      categoryChip.textContent = CATEGORIES.find((category) => category.id === entry.category)?.name || "Other";
+      meta.append(categoryChip);
+    }
+
+    const added = document.createElement("span");
+    added.className = "port-tile-date";
+    added.textContent = `Added ${dateValue(entry.added)}`;
+    meta.append(added);
+
+    const footer = document.createElement("div");
+    footer.className = "port-tile-footer";
+    const clicks = Math.max(0, Number(entry.clicks) || 0);
+    const clickCount = document.createElement("span");
+    clickCount.className = "port-tile-clicks";
+    clickCount.textContent = `${new Intl.NumberFormat().format(clicks)} ${clicks === 1 ? "click" : "clicks"}`;
+    footer.append(clickCount);
+
+    card.append(top);
+    appendScreenshot(card, entry);
+    card.append(author, meta);
+    if (typeof entry.notes === "string" && entry.notes.trim()) {
+      const notes = document.createElement("p");
+      notes.className = "port-tile-notes";
+      notes.textContent = entry.notes.trim();
+      card.append(notes);
+    }
+    card.append(footer);
+    return card;
+  }
+
+  function makeCategoryTiles(entries, emptyText, options = {}) {
+    const wrap = document.createElement("div");
+    wrap.className = "category-tile-list";
+
+    const empty = document.createElement("p");
+    empty.className = "tile-empty-state";
+    empty.textContent = emptyText;
+    empty.hidden = true;
+    wrap.append(empty);
+
+    if (!entries.length) {
+      empty.hidden = false;
+      return wrap;
+    }
+
+    const controls = document.createElement("div");
+    controls.className = "tile-sortbar";
+    const sortLabel = document.createElement("label");
+    sortLabel.className = "tile-sort-label";
+    sortLabel.textContent = "Sort by";
+    const sortSelect = document.createElement("select");
+    sortSelect.className = "tile-sort-select";
+    sortSelect.setAttribute("aria-label", options.sortLabel || "Sort this category");
+    ["Title", "Author", "PSP-1000", "Added", "Clicks"].forEach((label, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = label;
+      sortSelect.append(option);
+    });
+    sortLabel.append(sortSelect);
+
+    const directionButton = document.createElement("button");
+    directionButton.type = "button";
+    directionButton.className = "tile-sort-direction";
+    directionButton.textContent = "Ascending ↑";
+    directionButton.setAttribute("aria-label", "Toggle sort direction");
+    controls.append(sortLabel, directionButton);
+
+    const grid = document.createElement("div");
+    grid.className = "port-tile-grid";
+    grid.setAttribute("aria-live", "polite");
+    grid.setAttribute("aria-label", options.gridLabel || "Ports in this category");
+
+    const loadMore = document.createElement("button");
+    loadMore.type = "button";
+    loadMore.className = "tile-load-more button secondary small";
+    loadMore.textContent = "Load more ports";
+
+    const status = document.createElement("p");
+    status.className = "tile-load-status";
+    status.setAttribute("aria-live", "polite");
+
+    const sentinel = document.createElement("div");
+    sentinel.className = "tile-load-sentinel";
+    sentinel.setAttribute("aria-hidden", "true");
+
+    const footer = document.createElement("div");
+    footer.className = "tile-list-footer";
+    footer.append(status, loadMore, sentinel);
+
+    let sortColumn = 0;
+    let direction = 1;
+    let titleQuery = "";
+    let renderedCount = 0;
+    let sortedEntries = [];
+    let observer = null;
+    let startObserver = null;
+    let initialized = false;
+
+    function updateStatus() {
+      status.textContent = initialized
+        ? `Showing ${Math.min(renderedCount, sortedEntries.length).toLocaleString()} of ${sortedEntries.length.toLocaleString()} ports`
+        : `Tiles load as you scroll`;
+
+      const complete = renderedCount >= sortedEntries.length;
+      loadMore.hidden = !initialized || complete;
+      sentinel.hidden = !initialized || complete;
+      if (complete) observer?.disconnect();
+    }
+
+    function loadNextBatch() {
+      if (!initialized) return;
+      const end = Math.min(renderedCount + TILE_BATCH_SIZE, sortedEntries.length);
+      if (renderedCount >= end) {
+        updateStatus();
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      for (let index = renderedCount; index < end; index += 1) {
+        fragment.append(createEntryTile(sortedEntries[index].entry, options));
+      }
+      grid.append(fragment);
+      renderedCount = end;
+      updateStatus();
+      // Re-observing lets the next batch load automatically while the sentinel
+      // remains close to the viewport, then pauses once it scrolls farther away.
+      if (observer && renderedCount < sortedEntries.length) {
+        observer.unobserve(sentinel);
+        observer.observe(sentinel);
+      }
+    }
+
+    function refreshSortedTiles() {
+      initialized = true;
+      startObserver?.disconnect();
+      const normalizedQuery = titleQuery.trim().toLocaleLowerCase();
+      const matchingEntries = entries.filter((entry) =>
+        !normalizedQuery || String(entry.title || "").toLocaleLowerCase().includes(normalizedQuery)
+      );
+      empty.textContent = normalizedQuery ? "No titles match your search." : emptyText;
+      empty.hidden = matchingEntries.length > 0;
+      controls.hidden = matchingEntries.length === 0;
+      grid.hidden = matchingEntries.length === 0;
+      footer.hidden = matchingEntries.length === 0;
+      sortedEntries = matchingEntries.map((entry, originalIndex) => ({ entry, originalIndex }));
+      sortedEntries.sort((left, right) => {
+        const primary = compareSortValues(
+          sortValue(left.entry, sortColumn),
+          sortValue(right.entry, sortColumn)
+        );
+        if (primary) return primary * direction;
+        const titleCompare = compareSortValues(
+          sortValue(left.entry, 0),
+          sortValue(right.entry, 0)
+        );
+        return titleCompare || left.originalIndex - right.originalIndex;
+      });
+      observer?.disconnect();
+      grid.replaceChildren();
+      renderedCount = 0;
+      loadNextBatch();
+      if (observer && renderedCount < sortedEntries.length) {
+        observer.observe(sentinel);
+      }
+    }
+
+    sortSelect.addEventListener("change", () => {
+      sortColumn = Number(sortSelect.value) || 0;
+      direction = sortColumn === 4 ? -1 : 1;
+      directionButton.textContent = direction === 1 ? "Ascending ↑" : "Descending ↓";
+      refreshSortedTiles();
+    });
+    directionButton.addEventListener("click", () => {
+      direction *= -1;
+      directionButton.textContent = direction === 1 ? "Ascending ↑" : "Descending ↓";
+      refreshSortedTiles();
+    });
+    loadMore.addEventListener("click", loadNextBatch);
+
+    function setTitleQuery(value) {
+      titleQuery = String(value || "").trim();
+      const normalizedQuery = titleQuery.toLocaleLowerCase();
+      const matchCount = entries.filter((entry) =>
+        !normalizedQuery || String(entry.title || "").toLocaleLowerCase().includes(normalizedQuery)
+      ).length;
+      if (initialized) {
+        refreshSortedTiles();
+      } else if (matchCount === 0) {
+        empty.textContent = normalizedQuery ? "No titles match your search." : emptyText;
+        empty.hidden = false;
+        controls.hidden = true;
+        grid.hidden = true;
+        footer.hidden = true;
+      } else {
+        empty.hidden = true;
+        controls.hidden = false;
+        grid.hidden = false;
+        footer.hidden = false;
+      }
+      return matchCount;
+    }
+
+    wrap.setTitleQuery = setTitleQuery;
+    wrap.activate = () => {
+      if (!initialized) refreshSortedTiles();
+    };
+    wrap.append(controls, grid, footer);
+    updateStatus();
+
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver((observations) => {
+        if (observations.some((observation) => observation.isIntersecting)) {
+          loadNextBatch();
+        }
+      }, { rootMargin: "520px 0px" });
+      startObserver = new IntersectionObserver((observations) => {
+        if (observations.some((observation) => observation.isIntersecting)) {
+          refreshSortedTiles();
+        }
+      }, { rootMargin: "700px 0px" });
+      startObserver.observe(wrap);
+    } else {
+      refreshSortedTiles();
+    }
     return wrap;
   }
 
@@ -497,6 +716,7 @@
       const anchor = document.createElement("a");
       anchor.href = `#${category.id}`;
       anchor.textContent = category.name;
+      anchor.dataset.categoryLink = category.id;
       nav.append(anchor);
 
       const option = document.createElement("option");
@@ -514,6 +734,7 @@
       heading.textContent = category.name;
       const tableHolder = document.createElement("div");
       tableHolder.dataset.categoryTable = category.id;
+      tableHolder.className = "category-tile-holder";
       if (isCollapsedCategory) {
         const summary = document.createElement("summary");
         summary.className = "category-summary";
@@ -540,17 +761,74 @@
     select.value = "";
   }
 
+  let searchTileList = null;
+
+  function applyTitleSearch() {
+    const input = byId("title-search");
+    const status = byId("title-search-status");
+    const clearButton = byId("clear-title-search");
+    const resultsView = byId("search-results-view");
+    const categoriesView = byId("categories");
+    const categoryNav = byId("category-nav");
+    if (!input || !status) return;
+
+    const query = input.value.trim();
+    const searching = query.length > 0;
+    const totalMatches = searchTileList?.setTitleQuery ? searchTileList.setTitleQuery(query) : 0;
+
+    // Keep search focused: retain the site identity and search box, but remove
+    // the submission, highlights, category shelf and footer while results show.
+    document.body.classList.toggle("search-active", searching);
+    if (resultsView) resultsView.hidden = !searching;
+    categoriesView?.classList.toggle("is-search-hidden", searching);
+    categoryNav?.classList.toggle("is-search-hidden", searching);
+
+    if (searching) searchTileList?.activate?.();
+    if (clearButton) clearButton.hidden = !searching;
+    status.hidden = !searching;
+    if (searching) {
+      status.textContent = totalMatches === 0
+        ? "No titles found."
+        : `${totalMatches.toLocaleString()} ${totalMatches === 1 ? "title" : "titles"} found`;
+    }
+  }
+
+  function setupTitleSearch() {
+    const input = byId("title-search");
+    const clearButton = byId("clear-title-search");
+    if (!input) return;
+    input.addEventListener("input", applyTitleSearch);
+    clearButton?.addEventListener("click", () => {
+      input.value = "";
+      applyTitleSearch();
+      input.focus();
+    });
+  }
+
   function renderBoard(data) {
     const rows = Array.isArray(data) ? data : [];
+    categoryTileLists.clear();
     CATEGORIES.forEach((category) => {
-      // Unverified submissions are intentionally shown in the public category
-      // table. Their verification flag is never rendered or exposed in the UI.
+      // Unverified submissions remain visible in the public category tiles.
+      // Their verification flag is never rendered or exposed in the UI.
       const entries = rows.filter((entry) => entry.category === category.id);
       const holder = document.querySelector(`[data-category-table="${category.id}"]`);
-      holder.replaceChildren(makeTable(entries, "No entries in this category yet."));
+      const tileList = makeCategoryTiles(entries, "No entries in this category yet.");
+      holder.replaceChildren(tileList);
+      categoryTileLists.set(category.id, tileList);
     });
+
+    const resultsHolder = byId("search-results-holder");
+    searchTileList = makeCategoryTiles(rows, "No titles match your search.", {
+      showCategory: true,
+      sortLabel: "Sort search results",
+      gridLabel: "All matching ports"
+    });
+    resultsHolder?.replaceChildren(searchTileList);
+
     renderCommunityHighlights(rows);
     byId("loading").classList.add("hidden");
+    applyTitleSearch();
   }
 
   async function loadBoard() {
@@ -579,6 +857,32 @@
   function setupSubmission() {
     const form = byId("submission-form");
     const message = byId("submission-message");
+    const imagePreview = form.querySelector(".image-url-preview");
+    const imagePreviewImage = imagePreview?.querySelector("img");
+    const imagePreviewCaption = imagePreview?.querySelector("span");
+    const updateSubmissionImagePreview = () => {
+      const raw = String(form.elements.imageUrl.value || "").trim();
+      let parsed = null;
+      try { parsed = new URL(raw); } catch { /* Invalid or empty URL. */ }
+      if (!parsed || parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+        if (imagePreview) imagePreview.hidden = true;
+        imagePreviewImage?.removeAttribute("src");
+        return;
+      }
+      if (imagePreview) imagePreview.hidden = false;
+      if (imagePreviewImage) {
+        imagePreviewImage.hidden = false;
+        imagePreviewImage.src = parsed.href;
+      }
+    };
+    form.elements.imageUrl.addEventListener("input", updateSubmissionImagePreview);
+    imagePreviewImage?.addEventListener("error", () => {
+      imagePreviewImage.hidden = true;
+      if (imagePreviewCaption) imagePreviewCaption.textContent = "Image could not be loaded";
+    });
+    imagePreviewImage?.addEventListener("load", () => {
+      if (imagePreviewCaption) imagePreviewCaption.textContent = "Preview";
+    });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const submit = form.querySelector('button[type="submit"]');
@@ -587,6 +891,7 @@
       const body = {
         title: form.elements.title.value.trim(),
         url: form.elements.url.value.trim(),
+        imageUrl: form.elements.imageUrl.value.trim(),
         author: form.elements.author.value.trim(),
         category: form.elements.category.value,
         psp1000: readRadioValue(form),
@@ -596,6 +901,8 @@
       try {
         await window.PSP_API.submit(body);
         form.reset();
+        updateSubmissionImagePreview();
+        if (imagePreviewCaption) imagePreviewCaption.textContent = "Preview";
         form.elements.category.value = "";
         setMessage(message, "Submitted. It now appears in its category and is awaiting moderator verification.", "success");
         await loadBoard();
@@ -618,6 +925,7 @@
   function start() {
     setupSections();
     setupSubmission();
+    setupTitleSearch();
     setupDatabaseDownload();
     loadBoard();
   }

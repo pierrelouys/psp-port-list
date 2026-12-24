@@ -20,6 +20,7 @@ const VERIFICATION_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "000
 const NOTES_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0003-add-notes.sql");
 const EDIT_HISTORY_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0004-add-entry-edit-history.sql");
 const CLICK_COUNT_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0005-add-click-count.sql");
+const SCREENSHOT_IMAGE_MIGRATION_FILE = path.join(ROOT, "worker", "migrations", "0006-add-screenshot-image-url.sql");
 const NPM_COMMAND = process.platform === "win32" ? "npx.cmd" : "npx";
 const WRANGLER = "wrangler@4.86.0";
 const DATABASE_NAME = "psp-port-list";
@@ -204,6 +205,28 @@ async function ensureClickCountColumn() {
   }
 }
 
+async function ensureScreenshotImageColumn() {
+  console.log("\nChecking the optional port screenshot URL field...");
+  try {
+    queryRemote("SELECT image_url FROM entries LIMIT 0;");
+    console.log("The image_url column already exists; no D1 schema change is needed.");
+  } catch (error) {
+    const detail = String(error.message || error);
+    if (!/no such column:\s*image_url/i.test(detail)) throw error;
+    console.log("The image_url column is missing. Applying the screenshot URL migration...");
+    const relativeMigration = path.relative(ROOT, SCREENSHOT_IMAGE_MIGRATION_FILE).replace(/\\/g, "/");
+    const migration = runWrangler([
+      "d1", "execute", DATABASE_NAME, "--remote", "--file", relativeMigration,
+      "--yes", "--config", "worker/wrangler.toml"
+    ], { allowFailure: true, quiet: true });
+    if (migration.status !== 0 && !/duplicate column name\s*:\s*image_url/i.test(migration.combined)) {
+      throw new Error(`Screenshot URL migration failed.\n${migration.combined.slice(-6000)}`);
+    }
+    queryRemote("SELECT image_url FROM entries LIMIT 0;");
+    console.log("The screenshot URL field is ready; existing entries have no screenshot by default.");
+  }
+}
+
 function extractWorkerUrl(text) {
   const matches = text.match(/https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.workers\.dev/gi) || [];
   return matches.length ? matches[matches.length - 1].replace(/\/$/, "") : null;
@@ -258,7 +281,7 @@ async function deployWorker() {
 }
 
 async function main() {
-  console.log("PSP Port List — edit history and title-click tracking update\n");
+  console.log("PSP Port List — edit history, click tracking, and screenshot URL update\n");
   await prepareWindowsNpmDirectories();
   await ensureConfiguredDatabase();
   console.log("This update will:");
@@ -268,6 +291,7 @@ async function main() {
   console.log("  • Add the optional notes field if it is not already present");
   console.log("  • Add a D1 edit-history table for visitor and moderator before/after snapshots");
   console.log("  • Add a lifetime click counter for each entry's title link (existing entries start at zero)");
+  console.log("  • Add an optional direct HTTPS screenshot URL to submissions, public edits, and moderator edits");
   console.log("  • Preserve the existing entries and record future field changes atomically");
   console.log("  • Preserve the existing D1 database, entries, and ADMIN_PASSWORD secret");
   console.log("Edit history remains available only through the password-protected moderation API; public entries include only the lifetime click count.");
@@ -287,6 +311,7 @@ async function main() {
   await ensureNotesColumn();
   await ensureEditHistoryTable();
   await ensureClickCountColumn();
+  await ensureScreenshotImageColumn();
   const workerUrl = await deployWorker();
 
   console.log("\n============================================================");
@@ -295,7 +320,7 @@ async function main() {
   console.log(`Public list download (same endpoint used by the website): ${workerUrl}/api/entries`);
   console.log("Visitor and moderator field edits are now retained in the private moderation history.");
   console.log("Title-link click tracking is now active; click totals are included in the public list and moderation API.");
-  console.log("Visitors can edit URL, category, PSP-1000 compatibility, and optional notes (max 300 chars); edits require moderator re-check.");
+  console.log("Visitors can edit URL, screenshot image URL, category, PSP-1000 compatibility, and optional notes (max 300 chars); edits require moderator re-check.");
   console.log("Public edit limit: 50 requests per IP per hour.");
   console.log("============================================================");
   console.log("\nFinal step: upload/commit the updated static website files to your existing GitHub Pages repository.");

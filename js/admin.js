@@ -61,6 +61,44 @@
     return textarea;
   }
 
+  function getHttpsImageUrl(value) {
+    const raw = String(value || "").trim();
+    let parsed = null;
+    try { parsed = new URL(raw); } catch { /* Invalid URL. */ }
+    if (!parsed || parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) return null;
+    return raw;
+  }
+
+  function createImageUrlPreview(input) {
+    const preview = document.createElement("span");
+    preview.className = "image-url-preview admin-image-url-preview";
+    preview.hidden = true;
+    const image = document.createElement("img");
+    image.alt = "Port screenshot preview";
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.referrerPolicy = "strict-origin-when-cross-origin";
+    const caption = document.createElement("span");
+    caption.textContent = "Screenshot preview";
+    preview.append(image, caption);
+    const update = () => {
+      const imageUrl = getHttpsImageUrl(input.value);
+      if (!imageUrl) {
+        image.removeAttribute("src");
+        preview.hidden = true;
+        return;
+      }
+      preview.hidden = false;
+      image.hidden = false;
+      image.src = imageUrl;
+    };
+    image.addEventListener("error", () => { image.hidden = true; caption.textContent = "Image could not be loaded"; });
+    image.addEventListener("load", () => { caption.textContent = "Screenshot preview"; });
+    input.addEventListener("input", update);
+    update();
+    return preview;
+  }
+
   const categoryOptions = CATEGORIES.map((item) => ({ value: item.id, label: item.name }));
   const pspOptions = [
     { value: "null", label: "Not set (—)" },
@@ -80,6 +118,7 @@
     return {
       title: inputs.title.value.trim(),
       url: inputs.url.value.trim(),
+      imageUrl: inputs.imageUrl.value.trim(),
       author: inputs.author.value.trim(),
       psp1000: inputs.psp.value === "null" ? null : inputs.psp.value === "true",
       category: inputs.category.value,
@@ -104,7 +143,8 @@
     ["author", "Author"],
     ["category", "Category"],
     ["psp1000", "PSP-1000 compatibility"],
-    ["notes", "Notes"]
+    ["notes", "Notes"],
+    ["imageUrl", "Port screenshot image URL"]
   ];
 
   function normalizedHistoryValue(field, value) {
@@ -253,6 +293,12 @@
       fields.className = "admin-entry-fields";
       const title = createInput(entry.title || entry.url, "text", 200, true);
       const url = createInput(entry.url, "url", 2048, false);
+      const imageUrl = createInput(entry.imageUrl, "url", 2048, false);
+      const imageUrlField = createField("Port screenshot image URL (optional)", imageUrl);
+      const imageUrlHint = document.createElement("span");
+      imageUrlHint.className = "field-hint";
+      imageUrlHint.textContent = "Use a screenshot of this PSP port—not promo art or a screenshot of the original game.";
+      imageUrlField.append(imageUrlHint, createImageUrlPreview(imageUrl));
       const author = createInput(entry.author, "text", 120, true);
       const psp = createSelect(pspOptions, entry.psp1000 === true ? "true" : entry.psp1000 === false ? "false" : "null");
       const category = createSelect(categoryOptions, entry.category);
@@ -262,12 +308,13 @@
       fields.append(
         createField("Title", title),
         createField("URL (optional)", url),
+        imageUrlField,
         createField("Author", author),
         createField("PSP-1000", psp),
         createField("Category", category),
         notesField
       );
-      const inputs = { title, url, author, psp, category, notes };
+      const inputs = { title, url, imageUrl, author, psp, category, notes };
 
       const actions = document.createElement("div");
       actions.className = "admin-entry-actions";

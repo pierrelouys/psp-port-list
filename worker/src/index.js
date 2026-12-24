@@ -58,6 +58,23 @@ function normalizeNotes(value) {
   return notes;
 }
 
+function normalizeImageUrl(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return "";
+  if (typeof value !== "string") throw new Error("Enter a valid HTTPS image URL.");
+  const text = value.trim();
+  if (text.length > 2048) throw new Error("Image URL must be 2048 characters or fewer.");
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw new Error("Enter a valid HTTPS image URL.");
+  }
+  if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password) {
+    throw new Error("Screenshot images must use a direct HTTPS URL.");
+  }
+  return parsed.href;
+}
+
 function validateFields(body, includeStatus = false, entryId = null, requireAuthor = false) {
   // Backward compatibility: old public forms sent only a URL. New forms send
   // separate title and URL values; an old submission temporarily uses its URL
@@ -68,6 +85,7 @@ function validateFields(body, includeStatus = false, entryId = null, requireAuth
   const category = body.category;
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
   const notes = normalizeNotes(body.notes);
+  const imageUrl = normalizeImageUrl(body.imageUrl);
   if (!title) throw new Error("Enter a title.");
   if (title.length > 200) throw new Error("Title must be 200 characters or fewer.");
   if (requireAuthor && !author) throw new Error("Enter an author.");
@@ -79,7 +97,7 @@ function validateFields(body, includeStatus = false, entryId = null, requireAuth
   // Duplicate URLs are prevented within the same category, but the same source
   // may legitimately appear in multiple categories in the maintained list.
   const urlKey = url ? `url:${url}|${category}` : `no-url:${entryId || crypto.randomUUID()}`;
-  const result = { title, url, urlKey, author, category, psp1000, notes };
+  const result = { title, url, urlKey, author, category, psp1000, notes, imageUrl };
   if (includeStatus) {
     // New admin UI sends an explicit verification flag. Accept the old status
     // field during a staggered frontend rollout, mapping it to the same state.
@@ -135,6 +153,7 @@ function serialize(row, includePrivate = false) {
     psp1000: row.psp1000 === null ? null : Number(row.psp1000) === 1,
     added: row.added,
     notes: row.notes || "",
+    imageUrl: row.image_url || "",
     clicks: Math.max(0, Number(row.clicks) || 0)
   };
   // The verification flag is deliberately omitted from the public API payload.
@@ -150,7 +169,7 @@ async function getEntries(db, includePrivate = false) {
     ? "verified ASC, added DESC, id DESC"
     : "CASE category WHEN 'tier1' THEN 1 WHEN 'tier2' THEN 2 WHEN 'tier3' THEN 3 WHEN 'tier4' THEN 4 WHEN 'tier5' THEN 5 WHEN 'wip' THEN 6 WHEN 'recreations' THEN 7 WHEN 'wip_recreations' THEN 8 ELSE 9 END, added, id";
   const result = await db.prepare(`
-    SELECT id, title, url, author, category, psp1000, status, verified, added, notes, clicks
+    SELECT id, title, url, author, category, psp1000, status, verified, added, notes, image_url, clicks
     FROM entries ORDER BY ${ordering}
   `).all();
   return (result.results || []).map((row) => serialize(row, includePrivate));
@@ -218,8 +237,8 @@ async function handleSubmit(request, env) {
   const fields = validateFields(body, false, null, true);
   try {
     const result = await env.DB.prepare(`
-      INSERT INTO entries (title, url, url_key, author, category, psp1000, status, verified, notes)
-      VALUES (?, ?, ?, ?, ?, ?, 'approved', 0, ?)
+      INSERT INTO entries (title, url, url_key, author, category, psp1000, status, verified, notes, image_url)
+      VALUES (?, ?, ?, ?, ?, ?, 'approved', 0, ?, ?)
     `).bind(
       fields.title,
       fields.url,
@@ -227,7 +246,8 @@ async function handleSubmit(request, env) {
       fields.author,
       fields.category,
       fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0),
-      fields.notes
+      fields.notes,
+      fields.imageUrl
     ).run();
     return response(request, { ok: true, id: result.meta?.last_row_id ?? null }, 201);
   } catch (error) {
@@ -266,7 +286,7 @@ async function handlePublicEdit(request, env, id) {
   const body = await readJson(request);
   if (Object.hasOwn(body, "title") || Object.hasOwn(body, "author") ||
       Object.hasOwn(body, "verified") || Object.hasOwn(body, "status")) {
-    return fail(request, "Visitors can only change the URL, category, PSP-1000 compatibility, and notes.", 400);
+    return fail(request, "Visitors can only change the URL, screenshot image, category, PSP-1000 compatibility, and notes.", 400);
   }
   if (typeof body.website === "string" && body.website.trim() !== "") {
     return response(request, { ok: true });
@@ -276,13 +296,14 @@ async function handlePublicEdit(request, env, id) {
   }
 
   const existing = await env.DB.prepare(
-    "SELECT id, notes FROM entries WHERE id = ?"
+    "SELECT id, notes, image_url FROM entries WHERE id = ?"
   ).bind(id).first();
   if (!existing) return fail(request, "Entry not found.", 404);
 
   if (!Object.hasOwn(body, "url")) return fail(request, "The URL field is required (it may be blank).", 400);
   const url = normalizeUrl(body.url);
   const notes = Object.hasOwn(body, "notes") ? normalizeNotes(body.notes) : normalizeNotes(existing.notes);
+  const imageUrl = Object.hasOwn(body, "imageUrl") ? normalizeImageUrl(body.imageUrl) : normalizeImageUrl(existing.image_url);
   const category = body.category;
   if (!CATEGORIES.has(category)) return fail(request, "Select one of the listed categories.", 400);
   const psp1000 = body.psp1000 === undefined ? null : body.psp1000;
@@ -302,21 +323,21 @@ async function handlePublicEdit(request, env, id) {
         SELECT id, 'visitor',
           json_object(
             'title', title, 'url', url, 'author', author,
-            'category', category, 'psp1000', psp1000, 'notes', notes
+            'category', category, 'psp1000', psp1000, 'notes', notes, 'imageUrl', image_url
           ),
           json_object(
             'title', title, 'url', ?, 'author', author,
-            'category', ?, 'psp1000', ?, 'notes', ?
+            'category', ?, 'psp1000', ?, 'notes', ?, 'imageUrl', ?
           )
         FROM entries
         WHERE id = ?
-          AND (url IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ?)
-      `).bind(url, category, pspValue, notes, id, url, category, pspValue, notes),
+          AND (url IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ? OR image_url IS NOT ?)
+      `).bind(url, category, pspValue, notes, imageUrl, id, url, category, pspValue, notes, imageUrl),
       env.DB.prepare(`
         UPDATE entries
-        SET url = ?, url_key = ?, category = ?, psp1000 = ?, notes = ?, verified = 0
+        SET url = ?, url_key = ?, category = ?, psp1000 = ?, notes = ?, image_url = ?, verified = 0
         WHERE id = ?
-      `).bind(url, urlKey, category, pspValue, notes, id)
+      `).bind(url, urlKey, category, pspValue, notes, imageUrl, id)
     ]);
     if (!results[1]?.meta?.changes) return fail(request, "Entry not found.", 404);
     // Visitor edits take effect immediately but are flagged for moderator review.
@@ -333,12 +354,13 @@ async function handlePublicEdit(request, env, id) {
 
 async function handleAdminUpdate(request, env, id) {
   const body = await readJson(request);
-  if (typeof body.title !== "string" || !Object.hasOwn(body, "notes")) {
+  if (typeof body.title !== "string" || !Object.hasOwn(body, "notes") || !Object.hasOwn(body, "imageUrl")) {
     // Keep older static admin pages compatible during staggered GitHub Pages updates.
-    const existing = await env.DB.prepare("SELECT title, url, notes FROM entries WHERE id = ?").bind(id).first();
+    const existing = await env.DB.prepare("SELECT title, url, notes, image_url FROM entries WHERE id = ?").bind(id).first();
     if (!existing) return fail(request, "Entry not found.", 404);
     if (typeof body.title !== "string") body.title = existing.title || existing.url || "";
     if (!Object.hasOwn(body, "notes")) body.notes = existing.notes || "";
+    if (!Object.hasOwn(body, "imageUrl")) body.imageUrl = existing.image_url || "";
   }
   const fields = validateFields(body, true, id);
   const pspValue = fields.psp1000 === null ? null : (fields.psp1000 ? 1 : 0);
@@ -349,22 +371,22 @@ async function handleAdminUpdate(request, env, id) {
         SELECT id, 'moderator',
           json_object(
             'title', title, 'url', url, 'author', author,
-            'category', category, 'psp1000', psp1000, 'notes', notes
+            'category', category, 'psp1000', psp1000, 'notes', notes, 'imageUrl', image_url
           ),
           json_object(
             'title', ?, 'url', ?, 'author', ?,
-            'category', ?, 'psp1000', ?, 'notes', ?
+            'category', ?, 'psp1000', ?, 'notes', ?, 'imageUrl', ?
           )
         FROM entries
         WHERE id = ?
-          AND (title IS NOT ? OR url IS NOT ? OR author IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ?)
+          AND (title IS NOT ? OR url IS NOT ? OR author IS NOT ? OR category IS NOT ? OR psp1000 IS NOT ? OR notes IS NOT ? OR image_url IS NOT ?)
       `).bind(
-        fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes,
-        id, fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes
+        fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes, fields.imageUrl,
+        id, fields.title, fields.url, fields.author, fields.category, pspValue, fields.notes, fields.imageUrl
       ),
       env.DB.prepare(`
         UPDATE entries
-        SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, notes = ?, status = 'approved', verified = ?
+        SET title = ?, url = ?, url_key = ?, author = ?, category = ?, psp1000 = ?, notes = ?, image_url = ?, status = 'approved', verified = ?
         WHERE id = ?
       `).bind(
         fields.title,
@@ -374,6 +396,7 @@ async function handleAdminUpdate(request, env, id) {
         fields.category,
         pspValue,
         fields.notes,
+        fields.imageUrl,
         fields.verified ? 1 : 0,
         id
       )
@@ -455,7 +478,7 @@ export default {
       return await route(request, env);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unexpected server error.";
-      const status = /URL|title|author|characters|categor(?:y|ies)|compatibility|notes?|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
+      const status = /URL|image|title|author|characters|categor(?:y|ies)|compatibility|notes?|JSON|body|status|verif(?:y|ied)/i.test(message) ? 400 : 500;
       console.error("API request failed:", message);
       return fail(request, status === 400 ? message : "The server encountered an error. Please try again.", status);
     }

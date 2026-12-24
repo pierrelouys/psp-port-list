@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS entries (
   verified INTEGER NOT NULL DEFAULT 1 CHECK (verified IN (0, 1)),
   added TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d', 'now')),
   notes TEXT NOT NULL DEFAULT '' CHECK (length(notes) <= 300),
+  image_url TEXT NOT NULL DEFAULT '' CHECK (length(image_url) <= 2048),
   clicks INTEGER NOT NULL DEFAULT 0 CHECK (clicks >= 0)
 );
 

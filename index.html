@@ -37,10 +37,21 @@
   <header class="site-header xmb-header">
 
     <div class="container xmb-shell">
-      <div class="xmb-heading">
-        <p class="eyebrow">Community-maintained directory</p>
-        <h1>PSP Homebrew Ports</h1>
-        <p class="subtitle">Browse the library of homebrew ports, recreations, and works in progress.</p>
+      <div class="xmb-heading-row">
+        <div class="xmb-heading">
+          <a class="xmb-home-link" href="./index.html" aria-label="PSP Homebrew Ports home">
+            <p class="eyebrow">Community-maintained directory</p>
+            <h1>PSP Homebrew Ports</h1>
+            <p class="subtitle">Browse the library of homebrew ports, recreations, and works in progress.</p>
+          </a>
+        </div>
+        <section class="directory-search-panel" aria-label="Search the directory">
+          <div class="directory-search-controls">
+            <input id="title-search" type="search" aria-label="Search port titles" placeholder="Search port titles…" autocomplete="off" spellcheck="false">
+            <button id="clear-title-search" class="button secondary small" type="button" hidden>Clear</button>
+          </div>
+          <p id="title-search-status" class="directory-search-status" role="status" aria-live="polite" hidden></p>
+        </section>
       </div>
       <p class="xmb-nav-caption">Browse the library</p>
       <nav id="category-nav" class="category-nav" aria-label="Jump to category"></nav>
@@ -72,6 +83,12 @@
             <span>URL <span class="muted">(optional)</span></span>
             <input name="url" type="url" placeholder="https://…" maxlength="2048" autocomplete="url">
             <span class="field-hint">Leave blank if the page or repository contains copyrighted game assets, or if there is no suitable public link.</span>
+          </label>
+          <label class="field field-wide">
+            <span>Port screenshot image URL <span class="muted">(optional)</span></span>
+            <input name="imageUrl" type="url" placeholder="https://…" maxlength="2048" autocomplete="url">
+            <span class="field-hint">Use a screenshot of this PSP port—not promo art or a screenshot of the original game.</span>
+            <span class="image-url-preview" hidden><img alt="Port screenshot preview" loading="lazy" referrerpolicy="no-referrer"><span>Preview</span></span>
           </label>
           <label class="field">
             <span>Author <span class="required">*</span></span>
@@ -140,6 +157,10 @@
     <div id="load-error" class="notice error hidden" role="alert"></div>
     <div id="public-edit-message" class="notice hidden" role="status" aria-live="polite"></div>
     <div id="loading" class="muted loading-state">Loading the list…</div>
+    <section id="search-results-view" class="search-results-view" aria-labelledby="search-results-heading" hidden>
+      <h2 id="search-results-heading">Search results</h2>
+      <div id="search-results-holder"></div>
+    </section>
     <div id="categories"></div>
 
     <footer class="site-footer">
