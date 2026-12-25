@@ -1,0 +1,47 @@
+name: Daily port list backup
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: port-list-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Saved to its own "backups" branch, so main and the site are left alone.
+      - name: Download and commit the JSON
+        run: |
+          set -euo pipefail
+          url=$(sed -nE 's/^window\.PSP_API_BASE = "([^"]+)".*/\1/p' js/config.js)
+          curl -fsS --retry 3 "${url%/}/api/entries" -o /tmp/raw.json
+          # Fail rather than save an error page or an empty list.
+          jq -e 'type == "array" and length > 0' /tmp/raw.json > /dev/null
+          jq . /tmp/raw.json > /tmp/entries.json
+
+          if git ls-remote --exit-code --heads origin backups > /dev/null; then
+            git fetch --depth=1 origin backups
+            git checkout -B backups FETCH_HEAD
+          else
+            git checkout --orphan backups
+            git rm -rfq .
+          fi
+
+          cp /tmp/entries.json entries.json
+          git add entries.json
+          if git diff --cached --quiet; then
+            echo "No changes since the last backup."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Backup $(date -u +%F)"
+          git push origin backups
