@@ -35,13 +35,6 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 
 CREATE INDEX IF NOT EXISTS rate_limits_expiry ON rate_limits (expires_at);
 
--- Tracks one-time seed imports without coupling them to the application data.
-CREATE TABLE IF NOT EXISTS app_meta (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
-
 -- Before/after snapshots for visitor and moderator edits. History remains if an
 -- entry is deleted so moderation actions are still auditable.
 CREATE TABLE IF NOT EXISTS entry_edit_history (

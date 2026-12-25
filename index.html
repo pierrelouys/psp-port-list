@@ -4,16 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
   <meta name="description" content="Community-maintained list of homebrew ports to PSP.">
   <title>PSP Homebrew Ports</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/xmb.css">
   <script src="js/config.js"></script>
   <script src="js/api.js" defer></script>
+  <script src="js/shared.js" defer></script>
   <script src="js/app.js" defer></script>
-  <script src="js/xmb.js" defer></script>
 </head>
 <body>
 <div class="xmb-page-backdrop" aria-hidden="true">
@@ -88,7 +85,6 @@
             <span>Port screenshot image URL <span class="muted">(optional)</span></span>
             <input name="imageUrl" type="url" placeholder="https://…" maxlength="2048" autocomplete="url">
             <span class="field-hint">Use a screenshot of this PSP port—not promo art or a screenshot of the original game.</span>
-            <span class="image-url-preview" hidden><img alt="Port screenshot preview" loading="lazy" referrerpolicy="no-referrer"><span>Preview</span></span>
           </label>
           <label class="field">
             <span>Author <span class="required">*</span></span>
