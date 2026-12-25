@@ -99,6 +99,27 @@
       !entry.url && el("span", { className: "featured-port-no-link", textContent: "No public link available" })));
   }
 
+  // Built from the already loaded list. Plain links, so no click tracking requests.
+  function renderNewest(entries, listId, categories) {
+    const newest = entries
+      .filter((entry) => categories.includes(entry.category) && dateValue(entry.added, ""))
+      .sort((a, b) => compareStable(b.added, a.added) || Number(b.id) - Number(a.id))
+      .slice(0, 3);
+
+    const rows = newest.map((entry) => el("li", {},
+      entry.url
+        ? el("a", {
+          className: "spotlight-entry-link", href: entry.url, target: "_blank", rel: "noopener noreferrer",
+          textContent: displayTitle(entry)
+        })
+        : el("span", { textContent: displayTitle(entry) }),
+      el("span", {
+        className: "newest-details",
+        textContent: [entry.author, categoryName(entry.category), entry.added].filter(Boolean).join(" · ")
+      })));
+    byId(listId).replaceChildren(...(rows.length ? rows : [placeholder("li", "No ports added yet.")]));
+  }
+
   // --- Public edit dialog ---
 
   const field = (caption, control, ...extras) =>
@@ -500,6 +521,8 @@
     scrollToPendingCategory();
     renderTopClicks(entries);
     renderFeaturedPort(entries);
+    renderNewest(entries, "newest-releases-list", ["tier1", "tier2", "tier3", "tier4", "tier5", "recreations"]);
+    renderNewest(entries, "newest-wip-list", ["wip", "wip_recreations"]);
     applyTitleSearch();
   }
 
