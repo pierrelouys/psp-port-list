@@ -323,6 +323,9 @@ async function handleAdminUpdate(request, env, id) {
   const body = await readJson(request);
   const entry = validateEntry(body);
   if (typeof body.verified !== "boolean") throw new HttpError("Choose whether this entry is verified.");
+  // Omitted notes and screenshot are left as they are.
+  if (!Object.hasOwn(body, "notes")) delete entry.notes;
+  if (!Object.hasOwn(body, "imageUrl")) delete entry.image_url;
 
   await updateEntry(env.DB, id, "moderator", entry,
     { url_key: urlKey(entry.url, entry.category, id), status: "approved", verified: Number(body.verified) },
