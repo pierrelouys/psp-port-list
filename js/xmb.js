@@ -29,6 +29,65 @@
     abandoned: '<path d="M3 7h18v14H3zM2 7l2-4h16l2 4"/><path d="M9 11h6M9 15h6"/>'
   };
 
+  function ensureToastRegion() {
+    let region = document.getElementById("xmb-toast-region");
+    if (region) return region;
+    region = document.createElement("div");
+    region.id = "xmb-toast-region";
+    region.className = "xmb-toast-region";
+    region.setAttribute("role", "region");
+    region.setAttribute("aria-label", "Notifications");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-relevant", "additions");
+    document.body.append(region);
+    return region;
+  }
+
+  function showToast(message, type = "info", durationMs) {
+    const text = String(message || "").trim();
+    if (!text) return () => {};
+    const region = ensureToastRegion();
+    const normalizedType = ["success", "error", "info"].includes(type) ? type : "info";
+    const duration = Number.isFinite(durationMs)
+      ? Math.max(0, durationMs)
+      : normalizedType === "error" ? 10000 : normalizedType === "success" ? 4800 : 4200;
+
+    const toast = document.createElement("div");
+    toast.className = `xmb-toast xmb-toast-${normalizedType}`;
+    toast.setAttribute("role", normalizedType === "error" ? "alert" : "status");
+
+    const content = document.createElement("span");
+    content.className = "xmb-toast-text";
+    content.textContent = text;
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "xmb-toast-close";
+    close.setAttribute("aria-label", "Dismiss notification");
+    close.textContent = "×";
+    toast.append(content, close);
+    region.append(toast);
+
+    let dismissed = false;
+    let timer = null;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (timer !== null) window.clearTimeout(timer);
+      toast.classList.remove("is-visible");
+      window.setTimeout(() => toast.remove(), 220);
+    };
+    close.addEventListener("click", dismiss);
+    if (duration > 0) timer = window.setTimeout(dismiss, duration);
+    window.requestAnimationFrame(() => toast.classList.add("is-visible"));
+
+    // Keep the notification corner tidy if several requests finish together.
+    while (region.children.length > 4) region.firstElementChild?.remove();
+    return dismiss;
+  }
+
+  window.XMB_TOAST = Object.freeze({ show: showToast });
+
   function applyMonthTheme() {
     const now = new Date();
     const color = MONTH_COLORS[now.getMonth()];

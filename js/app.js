@@ -16,6 +16,8 @@
   const byId = (id) => document.getElementById(id);
   const pspValue = (value) => value === true ? "✔️" : value === false ? "❌" : "❔";
   const categoryTileLists = new Map();
+  let pendingCategoryNavigation = null;
+  let pendingCategoryScroll = null;
 
   function getHttpsImageUrl(value) {
     const raw = String(value || "").trim();
@@ -369,11 +371,6 @@
     honeypotLabel.append(honeypotInput);
     honeypot.append(honeypotLabel);
 
-    const status = document.createElement("p");
-    status.className = "form-message public-edit-dialog-message";
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-
     const actions = document.createElement("div");
     actions.className = "public-edit-actions";
     const save = document.createElement("button");
@@ -387,13 +384,11 @@
     cancel.addEventListener("click", () => dialog.close());
     actions.append(save, cancel);
 
-    form.append(grid, honeypot, status, actions);
+    form.append(grid, honeypot, actions);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       save.disabled = true;
       save.textContent = "Saving…";
-      status.textContent = "";
-      status.className = "form-message public-edit-dialog-message";
       try {
         const psp = pspSelect.value;
         await window.PSP_API.editEntry(entry.id, {
@@ -404,11 +399,11 @@
           notes: notesInput.value,
           website: honeypotInput.value
         });
-        setMessage(byId("public-edit-message"), "Entry updated. It remains visible and has been flagged for moderator re-check.", "success");
+        setMessage(null, "Entry updated. It remains visible and has been flagged for moderator re-check.", "success");
         dialog.close();
         await loadBoard();
       } catch (error) {
-        setMessage(status, error.message, "error");
+        setMessage(null, error.message, "error");
       } finally {
         save.disabled = false;
         save.textContent = "Save changes";
@@ -695,17 +690,51 @@
         if (observations.some((observation) => observation.isIntersecting)) {
           loadNextBatch();
         }
-      }, { rootMargin: "520px 0px" });
+      }, {
+        // Preload the next batch below the viewport, never above it. Loading a
+        // previous category's sentinel above a jump target would append cards
+        // before that target and shift its position after navigation.
+        rootMargin: "0px 0px 520px 0px"
+      });
       startObserver = new IntersectionObserver((observations) => {
         if (observations.some((observation) => observation.isIntersecting)) {
           refreshSortedTiles();
         }
-      }, { rootMargin: "700px 0px" });
+      }, {
+        // Prefetch only below the viewport. A symmetric margin can load
+        // previously-uninitialized sections above a navigation target; their
+        // new tile grids change document height and move the destination.
+        // Upward scrolling still loads a section as it enters the viewport.
+        rootMargin: "0px 0px 700px 0px"
+      });
       startObserver.observe(wrap);
     } else {
       refreshSortedTiles();
     }
     return wrap;
+  }
+
+  function scrollToCategorySection(categoryId) {
+    const section = byId(categoryId);
+    if (!section) return;
+    if (section.tagName === "DETAILS") section.open = true;
+
+    // Wait until the category's first tile batch and the current frame's layout
+    // have been applied, then measure the destination at its final position.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const top = window.scrollY + section.getBoundingClientRect().top - 20;
+        const root = document.documentElement;
+        const previousScrollBehavior = root.style.scrollBehavior;
+        // style.css enables smooth scrolling globally; override it for this
+        // one navigation jump so layout cannot drift during the animation.
+        root.style.scrollBehavior = "auto";
+        window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+        window.requestAnimationFrame(() => {
+          root.style.scrollBehavior = previousScrollBehavior;
+        });
+      });
+    });
   }
 
   function setupSections() {
@@ -744,7 +773,6 @@
         indicator.textContent = "+";
         summary.append(heading, indicator);
         section.append(summary);
-        anchor.addEventListener("click", () => { section.open = true; });
       } else {
         section.append(heading);
       }
@@ -757,6 +785,38 @@
       section.append(tableHolder);
       content.append(section);
     });
+
+    // Category navigation must not rely on native anchor timing: with lazy
+    // tiles, the destination may still be unrendered when the browser jumps.
+    // Activate that category first, then scroll to its stable section heading.
+    nav.addEventListener("click", (event) => {
+      const anchor = event.target.closest("a[data-category-link]");
+      if (!anchor || !nav.contains(anchor)) return;
+      const categoryId = anchor.dataset.categoryLink;
+      const section = byId(categoryId);
+      if (!section) return;
+
+      event.preventDefault();
+      if (section.tagName === "DETAILS") section.open = true;
+
+      const tileList = categoryTileLists.get(categoryId);
+      if (!tileList) {
+        // Do not jump using the short, pre-data layout. renderBoard creates the
+        // category holders and first tile batch; scroll only after that layout
+        // exists, otherwise the sections above the target move underneath us.
+        pendingCategoryNavigation = categoryId;
+        pendingCategoryScroll = categoryId;
+      } else {
+        tileList.activate();
+        scrollToCategorySection(categoryId);
+      }
+
+      const nextHash = `#${categoryId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, "", nextHash);
+      }
+    });
+
     // Never preselect a category: submitters must make an explicit choice.
     select.value = "";
   }
@@ -826,6 +886,17 @@
     });
     resultsHolder?.replaceChildren(searchTileList);
 
+    if (pendingCategoryNavigation) {
+      categoryTileLists.get(pendingCategoryNavigation)?.activate();
+      pendingCategoryNavigation = null;
+    }
+    if (pendingCategoryScroll) {
+      const categoryId = pendingCategoryScroll;
+      pendingCategoryScroll = null;
+      categoryTileLists.get(categoryId)?.activate();
+      scrollToCategorySection(categoryId);
+    }
+
     renderCommunityHighlights(rows);
     byId("loading").classList.add("hidden");
     applyTitleSearch();
@@ -840,12 +911,26 @@
       byId("loading").classList.add("hidden");
       byId("load-error").textContent = error.message;
       byId("load-error").classList.remove("hidden");
+      if (pendingCategoryScroll) {
+        const categoryId = pendingCategoryScroll;
+        pendingCategoryScroll = null;
+        pendingCategoryNavigation = null;
+        scrollToCategorySection(categoryId);
+      }
     }
   }
 
   function setMessage(element, message, type) {
-    element.textContent = message;
-    element.className = `form-message${type ? ` ${type}` : ""}`;
+    if (!message) return;
+    if (window.XMB_TOAST?.show) {
+      window.XMB_TOAST.show(message, type || "info");
+      if (element) element.textContent = "";
+      return;
+    }
+    if (element) {
+      element.textContent = message;
+      element.className = `form-message${type ? ` ${type}` : ""}`;
+    }
   }
 
   function readRadioValue(form) {
@@ -856,7 +941,6 @@
 
   function setupSubmission() {
     const form = byId("submission-form");
-    const message = byId("submission-message");
     const imagePreview = form.querySelector(".image-url-preview");
     const imagePreviewImage = imagePreview?.querySelector("img");
     const imagePreviewCaption = imagePreview?.querySelector("span");
@@ -887,7 +971,7 @@
       event.preventDefault();
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
-      setMessage(message, "Submitting…", "");
+      const pendingToast = window.XMB_TOAST?.show("Submitting…", "info", 0);
       const body = {
         title: form.elements.title.value.trim(),
         url: form.elements.url.value.trim(),
@@ -904,10 +988,12 @@
         updateSubmissionImagePreview();
         if (imagePreviewCaption) imagePreviewCaption.textContent = "Preview";
         form.elements.category.value = "";
-        setMessage(message, "Submitted. It now appears in its category and is awaiting moderator verification.", "success");
+        pendingToast?.();
+        setMessage(null, "Submitted. It now appears in its category and is awaiting moderator verification.", "success");
         await loadBoard();
       } catch (error) {
-        setMessage(message, error.message, "error");
+        pendingToast?.();
+        setMessage(null, error.message, "error");
       } finally {
         submit.disabled = false;
       }

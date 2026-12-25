@@ -18,9 +18,16 @@
   let entries = [];
 
   function setMessage(id, message, type = "") {
+    if (!message) return;
+    if (window.XMB_TOAST?.show) {
+      window.XMB_TOAST.show(message, type || "info");
+      return;
+    }
     const element = byId(id);
-    element.textContent = message;
-    element.className = `form-message${type ? ` ${type}` : ""}`;
+    if (element) {
+      element.textContent = message;
+      element.className = `form-message${type ? ` ${type}` : ""}`;
+    }
   }
 
   function createField(labelText, control) {
@@ -108,10 +115,11 @@
   let entryFilter = "unverified";
 
   function showAdminNotice(message, type) {
-    const notice = byId("admin-message");
-    notice.textContent = message;
-    notice.className = `notice${type === "error" ? " error" : ""}`;
-    notice.classList.remove("hidden");
+    if (window.XMB_TOAST?.show) {
+      window.XMB_TOAST.show(message, type === "error" ? "error" : "success");
+      return;
+    }
+    setMessage("admin-message", message, type === "error" ? "error" : "success");
   }
 
   function entryBody(inputs, verifiedOverride, entry) {
@@ -421,16 +429,19 @@
     const button = event.currentTarget.querySelector("button[type='submit']");
     const password = byId("admin-password").value;
     button.disabled = true;
-    setMessage("login-message", "Checking password…");
+    const checkingToast = window.XMB_TOAST?.show("Checking password…", "info", 0);
     try {
       await window.PSP_API.login(password);
       moderatorPassword = password;
       entries = await window.PSP_API.adminEntries(moderatorPassword);
+      checkingToast?.();
+      window.XMB_TOAST?.show("Logged in.", "success");
       byId("admin-password").value = "";
       byId("login-panel").classList.add("hidden");
       byId("admin-panel").classList.remove("hidden");
       renderEntries();
     } catch (error) {
+      checkingToast?.();
       moderatorPassword = "";
       setMessage("login-message", error.message, "error");
     } finally {
