@@ -33,7 +33,7 @@
     },
     {
       id: "tier3", name: "Tier 3: Conversion Required",
-      description: "Requires a PC to repack or convert original assets.",
+      description: "Use a PC or an online tool to repack or convert the original assets.",
       icon: '<path d="M7 7h13l-3-3M17 17H4l3 3"/><path d="M20 7l-3 3M4 17l3-3"/>'
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       id: "abandoned", name: "Abandoned / Dormant",
-      description: "No updates in a long time without a release, or the repo was deleted.",
+      description: "No updates in over 2 months and never released, or the repository was deleted.",
       icon: '<path d="M3 7h18v14H3zM2 7l2-4h16l2 4"/><path d="M9 11h6M9 15h6"/>'
     }
   ];
@@ -166,7 +166,62 @@
     return dismiss;
   }
 
+  // --- Similar titles (duplicate warning) ---
+
+  // Words too common to link two titles.
+  const FILLER_WORDS = new Set(["the", "a", "an", "of", "and", "for", "to", "in", "on",
+    "psp", "port", "portable", "edition", "remake", "demake", "demo", "hd"]);
+  // Words that are not enough on their own, but count alongside another word.
+  const WEAK_WORDS = new Set(["super", "new", "game", "world", "mini", "legend", "story", "war"]);
+  const SHORTHAND = { gta: "grand theft auto", cod: "call of duty", nfs: "need for speed" };
+  const ROMAN = { ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9", x: "10" };
+
+  function titleWords(title) {
+    return String(title || "")
+      .replace(/\([^)]*\)/g, " ")
+      .normalize("NFKD").replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .split(/[^\p{L}\p{N}]+/u)
+      .flatMap((word) => (SHORTHAND[word] || ROMAN[word] || word).split(" "))
+      .filter((word) => word && !FILLER_WORDS.has(word));
+  }
+
+  // True when one insertion, deletion or substitution separates the strings.
+  function oneTypoApart(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let start = 0;
+    while (start < a.length && a[start] === b[start]) start += 1;
+    let end = 0;
+    while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end += 1;
+    return Math.max(a.length, b.length) - start - end <= 1;
+  }
+
+  // 0 means unrelated; a higher score means a closer match.
+  function titleSimilarity(left, right) {
+    const a = [...new Set(titleWords(left))];
+    const b = [...new Set(titleWords(right))];
+    if (!a.length || !b.length) return 0;
+    const [joinedA, joinedB] = [a.join(""), b.join("")];
+    if (joinedA === joinedB) return 3;
+    // Typos and spacing ("Spelunkey", "Out Run"), but not sequel numbers.
+    if (Math.min(joinedA.length, joinedB.length) >= 5 && oneTypoApart(joinedA, joinedB)
+      && joinedA.replace(/\D/g, "") === joinedB.replace(/\D/g, "")) return 2;
+
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    const isName = (word) => !/^\d+$/.test(word);
+    const shared = short.filter((word) => long.includes(word) && isName(word));
+    const names = short.filter(isName);
+    // Every name word of the shorter title appears in the longer: "Doom" / "Doom RPG".
+    const contained = shared.length === names.length
+      && shared.some((word) => word.length >= 3 && !WEAK_WORDS.has(word));
+    // Two shared words covering at least half: "Mario Kart 64" / "Mario Kart DS".
+    const overlapping = shared.length >= 2 && shared.length * 2 >= names.length;
+    return contained || overlapping ? 1 + shared.length / long.length : 0;
+  }
+
   window.PSP = {
+    titleSimilarity,
     CATEGORIES, byId, el, options, categoryOptions, categoryName, pspChoice, pspFromChoice,
     displayTitle, clickCount, compareText, isHttpsUrl, screenshot, imagePreview, toast
   };

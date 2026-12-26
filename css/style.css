@@ -1719,3 +1719,16 @@ body.search-active .search-results-view > h2 {
 }
 .newest-list li > :first-child { flex: 0 0 auto; max-width: 68%; }
 .newest-details { flex: 1 1 0; text-align: right; }
+
+/* Category help */
+.category-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.category-help-button { padding: 0; border: 0; background: none; color: var(--accent-strong); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.category-help { color: #51483f; font-size: .9rem; line-height: 1.5; }
+.category-help ul, .category-help ol { padding-left: 1.3em; }
+.category-help li + li, .category-help li ul { margin-top: 6px; }
+
+/* Similar-title warning */
+.similar-ports { color: #51483f; font-size: .9rem; line-height: 1.5; }
+.similar-ports-list { max-height: 45vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.similar-ports-list li { display: flex; flex-direction: column; padding: 9px 0; border-top: 1px solid #d8caba; overflow-wrap: anywhere; }
+.similar-ports-list a { color: #51463c; font-weight: 700; }

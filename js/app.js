@@ -3,7 +3,7 @@
 
   const {
     CATEGORIES, byId, el, options, categoryOptions, categoryName, pspChoice, pspFromChoice,
-    displayTitle, clickCount, compareText, isHttpsUrl, screenshot, imagePreview, toast
+    displayTitle, clickCount, compareText, isHttpsUrl, screenshot, imagePreview, toast, titleSimilarity
   } = window.PSP;
 
   const TILE_BATCH_SIZE = 18;
@@ -22,6 +22,7 @@
 
   const categoryTileLists = new Map();
   let searchTileList = null;
+  let loadedEntries = [];
   // A category the visitor asked for before its tiles existed.
   let pendingCategory = null;
 
@@ -507,6 +508,7 @@
 
   // Unverified submissions are shown too; the public API omits the flag.
   function renderBoard(entries) {
+    loadedEntries = entries;
     for (const { id } of CATEGORIES) {
       const tileList = makeTileList(
         entries.filter((entry) => entry.category === id), "No entries in this category yet.");
@@ -541,6 +543,32 @@
 
   // --- Submission form ---
 
+  // Resolves to true when nothing similar is listed or the visitor adds anyway.
+  // Uses the list already on the page, so it makes no extra requests.
+  function confirmNotDuplicate(title) {
+    const similar = loadedEntries
+      .map((entry) => ({ entry, score: titleSimilarity(title, entry.title) }))
+      .filter((match) => match.score > 0)
+      .sort((a, b) => b.score - a.score || compareText(displayTitle(a.entry), displayTitle(b.entry)));
+    if (!similar.length) return Promise.resolve(true);
+
+    byId("similar-ports-list").replaceChildren(...similar.map(({ entry }) => el("li", {},
+      // A plain link: checking for duplicates should not count as a click.
+      entry.url
+        ? el("a", { href: entry.url, target: "_blank", rel: "noopener noreferrer", textContent: displayTitle(entry) })
+        : el("strong", { textContent: displayTitle(entry) }),
+      el("span", {
+        textContent: [entry.author || "Unknown author", categoryName(entry.category)].filter(Boolean).join(" · ")
+      }))));
+
+    const dialog = byId("similar-ports");
+    dialog.returnValue = "";
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "add"), { once: true });
+    });
+  }
+
   function setupSubmission() {
     const form = byId("submission-form");
     const controls = form.elements;
@@ -550,6 +578,7 @@
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const submit = form.querySelector('button[type="submit"]');
+      if (!await confirmNotDuplicate(controls.title.value)) return;
       submit.disabled = true;
       const dismissPending = toast("Submitting…", "info", 0);
       try {
@@ -585,7 +614,17 @@
     link.title = "Download the same public JSON data used to display the directory. Private moderation metadata is excluded.";
   }
 
+  function setupCategoryHelp() {
+    const dialog = byId("category-help");
+    byId("category-help-button").addEventListener("click", () => dialog.showModal());
+    // Clicking the dimmed backdrop closes the dialog; clicks inside do not.
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
   setupSections();
+  setupCategoryHelp();
   setupSubmission();
   setupTitleSearch();
   setupDatabaseDownload();

@@ -91,12 +91,15 @@
             <input name="author" type="text" placeholder="Port developer's name" maxlength="120" required autocomplete="off">
             <span class="field-hint">Enter the person who made the PSP port, not the original game's author.</span>
           </label>
-          <label class="field">
-            <span>Category <span class="required">*</span></span>
+          <div class="field">
+            <span class="category-label-row">
+              <label for="submission-category">Category <span class="required">*</span></label>
+              <button id="category-help-button" class="category-help-button" type="button" aria-haspopup="dialog">Which category?</button>
+            </span>
             <select name="category" id="submission-category" required>
               <option value="" selected disabled>Choose a category…</option>
             </select>
-          </label>
+          </div>
           <label class="field field-wide">
             <span>Notes <span class="muted">(optional, up to 300 characters)</span></span>
             <textarea name="notes" rows="2" maxlength="300" placeholder="Optional details about the port…"></textarea>
@@ -120,6 +123,46 @@
       </form>
       </div>
     </details>
+
+    <dialog id="category-help" class="public-edit-dialog category-help" aria-labelledby="category-help-title">
+      <div class="public-edit-dialog-content">
+        <div class="public-edit-dialog-header">
+          <h2 id="category-help-title" class="public-edit-dialog-title">Which category?</h2>
+          <form method="dialog"><button class="public-edit-dialog-close" aria-label="Close category help">×</button></form>
+        </div>
+        <ul class="category-help-terms">
+          <li><strong>Port:</strong> the original game’s code, or an existing source port, decompilation or engine reimplementation, brought to PSP.</li>
+          <li><strong>Recreation:</strong> a new engine or fan remake built from scratch to imitate the game.</li>
+        </ul>
+        <p>Go down the list and stop at the first one that fits.</p>
+        <ol class="category-help-list">
+          <li><strong>Abandoned / Dormant:</strong> no updates in over 2 months and never released, or the repository was deleted.</li>
+          <li><strong>No public release yet:</strong> choose <strong>Work in Progress</strong> for a port, or <strong>WIP Recreations</strong> for a recreation.</li>
+          <li><strong>Tier 5: Forbidden:</strong> the release includes copyrighted game assets. Leave the URL blank.</li>
+          <li><strong>Not Quite Ports (Recreations):</strong> any other released recreation.</li>
+          <li><strong>Released ports,</strong> by what the player has to do:
+            <ul>
+              <li><strong>Tier 4: Compile It Yourself:</strong> build it with the pspdev toolchain.</li>
+              <li><strong>Tier 3: Conversion Required:</strong> use a PC or an online tool to repack or convert the original assets.</li>
+              <li><strong>Tier 2: Drag and Drop:</strong> copy the EBOOT and add asset folders as they are.</li>
+              <li><strong>Tier 1: All-in-one:</strong> copy to the memory stick and play, with nothing to add.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </dialog>
+
+    <dialog id="similar-ports" class="public-edit-dialog similar-ports" aria-labelledby="similar-ports-title">
+      <form method="dialog" class="public-edit-dialog-content">
+        <h2 id="similar-ports-title" class="public-edit-dialog-title">There’s already a port with a similar title</h2>
+        <p>Check these first. If yours is a different port, you can still add it.</p>
+        <ul id="similar-ports-list" class="similar-ports-list"></ul>
+        <div class="public-edit-actions">
+          <button class="button secondary" value="cancel" autofocus>Go back</button>
+          <button class="button primary" value="add">Add anyway</button>
+        </div>
+      </form>
+    </dialog>
 
     <section class="community-highlights" aria-label="Community highlights">
       <section class="highlight-panel top-clicks-panel" aria-labelledby="top-clicks-heading">
