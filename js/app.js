@@ -20,11 +20,8 @@
   ];
   const CLICKS_SORT = SORTS.length - 1;
 
-  const categoryTileLists = new Map();
   let searchTileList = null;
   let loadedEntries = [];
-  // A category the visitor asked for before its tiles existed.
-  let pendingCategory = null;
 
   const dateValue = (value, fallback = "—") => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
   const pspMark = (value) => value === true ? "✔️" : value === false ? "❌" : "❔";
@@ -275,7 +272,7 @@
   // A sortable, searchable grid that renders nothing until it nears the
   // viewport, then adds tiles in batches.
   function makeTileList(entries, emptyText, {
-    showCategory = false, sortLabel = "Sort this category", gridLabel = "Ports in this category"
+    showCategory = false, sort = 0, initialDirection = 1, sortLabel = "Sort this category", gridLabel = "Ports in this category"
   } = {}) {
     const empty = el("p", { className: "tile-empty-state", textContent: emptyText, hidden: entries.length > 0 });
     const element = el("div", { className: "category-tile-list" }, empty);
@@ -283,6 +280,7 @@
 
     const sortSelect = el("select", { className: "tile-sort-select", "aria-label": sortLabel },
       ...options(SORTS.map(([label], index) => [index, label])));
+    sortSelect.value = String(sort);
     const directionButton = el("button", {
       type: "button", className: "tile-sort-direction", "aria-label": "Toggle sort direction"
     });
@@ -299,7 +297,7 @@
     const footer = el("div", { className: "tile-list-footer" }, status, loadMore, sentinel);
     element.append(controls, grid, footer);
 
-    let direction = 1;
+    let direction = initialDirection;
     let query = "";
     let matches = entries;
     let rendered = 0;
@@ -392,53 +390,119 @@
 
   // --- Categories and navigation ---
 
-  function scrollToCategory(id) {
-    const section = byId(id);
-    if (section.tagName === "DETAILS") section.open = true;
+  // --- Library views ---
+  // Every view is built from the list already in memory: no extra requests.
 
-    // Wait two frames so the first tile batch is laid out before measuring.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const top = scrollY + section.getBoundingClientRect().top - 20;
-      const root = document.documentElement;
-      // Jump instantly: with smooth scrolling the layout can drift mid-way.
-      root.style.scrollBehavior = "auto";
-      scrollTo({ top: Math.max(0, top), behavior: "auto" });
-      requestAnimationFrame(() => { root.style.scrollBehavior = ""; });
-    }));
+  const RELEASES = ["tier1", "tier2", "tier3", "tier4", "recreations"];
+  const ADDED_SORT = 3;
+  const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+  const VIEWS = [
+    { id: "tiers", label: "By install tier",
+      icon: '<path d="m12 3 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/>' },
+    { id: "newest", label: "Newest releases", categories: RELEASES, sort: ADDED_SORT, direction: -1,
+      icon: '<path d="M4 5.5h16v15H4zM4 10h16M8 3v5M16 3v5M12 12.5v5M9.500 15h5"/>' },
+    { id: "popular", label: "Most popular", categories: RELEASES, sort: CLICKS_SORT, direction: -1,
+      icon: '<path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4.5C4.500 9 6 11 8.500 11M16 6h3.500c0 3-1.500 5-4 5M12 13v4M8 20h8M10 17h4v3h-4z"/>' },
+    { id: "pick", label: "Pick one for me",
+      icon: '<rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/>' },
+    { id: "wip-only", label: "WIP only", categories: ["wip", "wip_recreations"], sort: ADDED_SORT, direction: -1,
+      icon: '<path d="M14.500 6.500a4 4 0 0 1 5-3.500l-2.500 2.500.500 2 2 .500L22 5.500a4 4 0 0 1-5.500 5L8 19.500a2.100 2.100 0 0 1-3-3l9-8.500a4 4 0 0 1 .500-1.500Z"/>' },
+    { id: "forbidden", label: "Forbidden", categories: ["tier5"], sort: 0, direction: 1,
+      icon: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>' },
+    { id: "dormant", label: "Dormant", categories: ["abandoned"], sort: 0, direction: 1,
+      icon: '<path d="M19.500 15.500A8.500 8.500 0 0 1 8.500 4.500a8.500 8.500 0 1 0 11 11ZM14 4h4l-4 5h4"/>' }
+  ];
+  let currentView = "tiers";
+  let entriesLoaded = false;
+  let lastPick;
+  let lastReason;
+
+  function renderView() {
+    const view = VIEWS.find(({ id }) => id === currentView);
+    const container = byId("library-view");
+    const byTier = !view.categories;
+    byId("categories").hidden = !byTier;
+    container.hidden = byTier;
+    document.querySelectorAll("#category-nav a").forEach((link) => {
+      const active = link.dataset.view === currentView;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (byTier || !entriesLoaded) return container.replaceChildren();
+    const list = makeTileList(
+      loadedEntries.filter((entry) => view.categories.includes(entry.category)), "No entries here yet.",
+      { showCategory: true, sortLabel: "Sort this view", gridLabel: view.label,
+        sort: view.sort, initialDirection: view.direction });
+    container.replaceChildren(el("h2", { textContent: view.label }), list.element);
+    list.activate();
+  }
+
+  function pickOne() {
+    const dialog = byId("pick-dialog");
+    const game = byId("pick-game");
+    const pool = loadedEntries.filter((entry) => RELEASES.includes(entry.category));
+    // Never the same game or reason twice in a row.
+    const random = (list, last) => {
+      const rest = list.length > 1 ? list.filter((item) => item !== last) : list;
+      return rest[Math.floor(Math.random() * rest.length)];
+    };
+    const entry = lastPick = random(pool, lastPick);
+    // A plain link, so a pick never sends a click to the Worker.
+    game.replaceChildren(!entry ? (entriesLoaded ? "Nothing yet" : "Not ready")
+      : entry.url ? el("a", { href: entry.url, target: "_blank", rel: "noopener noreferrer", textContent: displayTitle(entry) })
+      : displayTitle(entry));
+    lastReason = random(window.PSP_REASONS, lastReason);
+    byId("pick-reason").textContent = entry ? `${lastReason}.`
+      : entriesLoaded ? "the library has no releases to summon." : "the list hasn't loaded. Try again in a moment.";
+    if (!dialog.open) dialog.showModal();
+    fitTitle(game);
+    document.fonts?.ready.then(() => fitTitle(game));
+    // Restart the reveal.
+    dialog.classList.remove("is-casting");
+    void dialog.offsetWidth;
+    dialog.classList.add("is-casting");
+  }
+
+  // As large as possible without splitting a word or filling the screen.
+  function fitTitle(game) {
+    let size = Math.min(176, Math.max(56, innerWidth * 0.16));
+    game.style.fontSize = `${size}px`;
+    while (size > 30 && (game.scrollWidth > game.clientWidth || game.offsetHeight > innerHeight * 0.45)) {
+      game.style.fontSize = `${size -= 4}px`;
+    }
+  }
+
+  function setupViews() {
+    for (const view of VIEWS) {
+      const picker = view.id === "pick";
+      const iconElement = el("span", { className: "xmb-category-icon", "aria-hidden": "true" });
+      iconElement.innerHTML = icon(view.icon);
+      const link = el("a", { className: "xmb-category-link", href: `#${view.id}`, "data-view": view.id },
+        iconElement, el("span", { className: "xmb-category-label", textContent: view.label }));
+      if (picker) link.setAttribute("aria-haspopup", "dialog");
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (picker) return pickOne();
+        currentView = view.id;
+        history.pushState(null, "", `#${view.id}`);
+        renderView();
+        byId(view.categories ? "library-view" : "categories").scrollIntoView();
+      });
+      byId("category-nav").append(link);
+    }
+    const fromHash = () => {
+      const hash = location.hash.slice(1);
+      currentView = VIEWS.some(({ id }) => id === hash && id !== "pick") ? hash : "tiers";
+      renderView();
+    };
+    addEventListener("popstate", fromHash);
+    fromHash();
   }
 
   function setupSections() {
-    const nav = byId("category-nav");
-    const links = new Map();
-    const setActive = (id) => links.forEach((link, linkId) => {
-      link.classList.toggle("is-active", linkId === id);
-      if (linkId === id) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    });
-
-    for (const { id, name, description, icon } of CATEGORIES) {
-      const iconElement = el("span", { className: "xmb-category-icon", "aria-hidden": "true" });
-      iconElement.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`;
-      const link = el("a", { className: "xmb-category-link", href: `#${id}`, title: name, "aria-label": name },
-        iconElement, el("span", { className: "xmb-category-label", textContent: name }));
-      // Native anchor jumps are unreliable with lazy tiles: render the
-      // destination first, then scroll to it.
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        setActive(id);
-        byId(id).open = true;
-        const tileList = categoryTileLists.get(id);
-        if (tileList) {
-          tileList.activate();
-          scrollToCategory(id);
-        } else {
-          pendingCategory = id;
-        }
-        if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
-      });
-      links.set(id, link);
-      nav.append(link);
-
+    for (const { id, name, description } of CATEGORIES) {
       const collapsible = id === COLLAPSED_CATEGORY;
       const heading = el("h2", { textContent: name });
       byId("categories").append(el(collapsible ? "details" : "section",
@@ -448,17 +512,6 @@
           el("span", { className: "category-disclosure-icon", "aria-hidden": "true", textContent: "+" })) : heading,
         description && el("p", { className: "category-description", textContent: description }),
         el("div", { className: "category-tile-holder" })));
-    }
-
-    // Highlight the category currently in view.
-    if ("IntersectionObserver" in window) {
-      const observer = new IntersectionObserver((observations) => {
-        const [visible] = observations
-          .filter((observation) => observation.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible) setActive(visible.target.id);
-      }, { rootMargin: "-18% 0px -66% 0px", threshold: [0, 0.15, 0.35] });
-      CATEGORIES.forEach(({ id }) => observer.observe(byId(id)));
     }
 
     // Submitters must pick a category explicitly; the placeholder stays selected.
@@ -499,13 +552,6 @@
 
   // --- Data ---
 
-  function scrollToPendingCategory() {
-    if (!pendingCategory) return;
-    categoryTileLists.get(pendingCategory)?.activate();
-    scrollToCategory(pendingCategory);
-    pendingCategory = null;
-  }
-
   // Unverified submissions are shown too; the public API omits the flag.
   function renderBoard(entries) {
     loadedEntries = entries;
@@ -513,14 +559,14 @@
       const tileList = makeTileList(
         entries.filter((entry) => entry.category === id), "No entries in this category yet.");
       byId(id).querySelector(".category-tile-holder").replaceChildren(tileList.element);
-      categoryTileLists.set(id, tileList);
     }
     searchTileList = makeTileList(entries, "No titles match your search.", {
       showCategory: true, sortLabel: "Sort search results", gridLabel: "All matching ports"
     });
     byId("search-results-holder").replaceChildren(searchTileList.element);
 
-    scrollToPendingCategory();
+    entriesLoaded = true;
+    renderView();
     renderTopClicks(entries);
     renderFeaturedPort(entries);
     renderNewest(entries, "newest-releases-list", ["tier1", "tier2", "tier3", "tier4", "tier5", "recreations"]);
@@ -536,7 +582,6 @@
     } catch (error) {
       loadError.textContent = error.message;
       loadError.classList.remove("hidden");
-      scrollToPendingCategory();
     }
     byId("loading").classList.add("hidden");
   }
@@ -624,6 +669,7 @@
   }
 
   setupSections();
+  setupViews();
   setupCategoryHelp();
   setupSubmission();
   setupTitleSearch();
