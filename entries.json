@@ -9,7 +9,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://img.itch.zone/aW1hZ2UvNTQyNDczNy8zMjY4MzA5Mi5wbmc=/original/Fiq%2Fhj.png",
-    "clicks": 24
+    "clicks": 31
   },
   {
     "id": 4,
@@ -21,7 +21,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://archive.org/download/cave-00992-00000/CAVE00992_00001.png",
-    "clicks": 12
+    "clicks": 19
   },
   {
     "id": 5,
@@ -33,7 +33,19 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://raw.githubusercontent.com/lemon-sherbet/ccleste/master/screenshot.png",
-    "clicks": 76
+    "clicks": 115
+  },
+  {
+    "id": 6,
+    "title": "Crossy Road",
+    "url": "https://www.patreon.com/PSP_DEV/posts/crossy-road-psp-176052629",
+    "author": "PSP_DEV",
+    "category": "tier1",
+    "psp1000": true,
+    "added": "2026-12-18",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 19
   },
   {
     "id": 7,
@@ -45,7 +57,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://github.com/rLeo2023/geometrydash-psp/raw/main/docs/images/gameplay_1.png",
-    "clicks": 31
+    "clicks": 44
   },
   {
     "id": 8,
@@ -57,7 +69,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://img.itch.zone/aW1hZ2UvNTUwMTE3Ny8zMzE4OTExNi5qcGc=/794x1000/gLDkiS.jpg",
-    "clicks": 21
+    "clicks": 30
   },
   {
     "id": 9,
@@ -69,7 +81,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://github.com/surelynotvain/helltaker-psp/raw/main/screenshots/main_menu_2.1.png",
-    "clicks": 21
+    "clicks": 36
   },
   {
     "id": 11,
@@ -81,7 +93,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
+    "clicks": 8
   },
   {
     "id": 12,
@@ -93,7 +105,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 11
   },
   {
     "id": 13,
@@ -105,7 +117,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 34
+    "clicks": 44
   },
   {
     "id": 14,
@@ -117,7 +129,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 9
   },
   {
     "id": 15,
@@ -129,7 +141,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 68
+    "clicks": 109
   },
   {
     "id": 16,
@@ -141,7 +153,19 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 15
+  },
+  {
+    "id": 183,
+    "title": "Doki Doki Literature Club",
+    "url": "https://github.com/LukeZGD/DDLC-3DS",
+    "author": "LukeZGD",
+    "category": "tier1",
+    "psp1000": null,
+    "added": "2026-12-20",
+    "notes": "",
+    "imageUrl": "https://i.imgur.com/cFyqPpC.png",
+    "clicks": 24
   },
   {
     "id": 189,
@@ -153,7 +177,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "https://store.brewology.com/v2/shots/psp/5650/30c3fb517377d823.png",
-    "clicks": 4
+    "clicks": 6
   },
   {
     "id": 191,
@@ -165,7 +189,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 13
   },
   {
     "id": 192,
@@ -189,7 +213,7 @@
     "added": "2026-12-21",
     "notes": "",
     "imageUrl": "https://img.itch.zone/aW1hZ2UvNTUxOTA2NS8zMzI5OTgxNy5wbmc=/original/mShZli.png",
-    "clicks": 17
+    "clicks": 24
   },
   {
     "id": 200,
@@ -201,7 +225,7 @@
     "added": "2026-12-21",
     "notes": "",
     "imageUrl": "https://img.itch.zone/aW1hZ2UvNTYzMTMwNy8zNDAyMTA1Ny5wbmc=/794x1000/TS3zFZ.png",
-    "clicks": 16
+    "clicks": 23
   },
   {
     "id": 201,
@@ -209,11 +233,11 @@
     "url": "https://azooozegamer612.itch.io/buckshot-roulette-psp",
     "author": "aZoOoZeGamer612",
     "category": "tier1",
-    "psp1000": null,
+    "psp1000": true,
     "added": "2026-12-21",
     "notes": "",
     "imageUrl": "https://img.itch.zone/aW1hZ2UvNTY5ODAxMi8zNDQ0MzkwOC5wbmc=/794x1000/4WWcmX.png",
-    "clicks": 54
+    "clicks": 90
   },
   {
     "id": 213,
@@ -225,7 +249,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 15
   },
   {
     "id": 215,
@@ -237,7 +261,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "https://github.com/FranciscoCV2707/snoot-game-psp/raw/main/docs/img/psp-escena-2.png",
-    "clicks": 11
+    "clicks": 13
   },
   {
     "id": 219,
@@ -249,7 +273,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 12
   },
   {
     "id": 225,
@@ -261,7 +285,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 12
   },
   {
     "id": 228,
@@ -273,7 +297,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 16
+    "clicks": 18
   },
   {
     "id": 229,
@@ -297,7 +321,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 11
   },
   {
     "id": 244,
@@ -309,7 +333,7 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "https://m.gjcdn.net/game-screenshot/300/55361834-pjwhhj8u-v4.webp",
-    "clicks": 41
+    "clicks": 74
   },
   {
     "id": 250,
@@ -321,7 +345,7 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "",
-    "clicks": 22
+    "clicks": 28
   },
   {
     "id": 269,
@@ -343,9 +367,9 @@
     "category": "tier1",
     "psp1000": true,
     "added": "2026-12-25",
-    "notes": "",
+    "notes": "In Beta!",
     "imageUrl": "https://tse2.mm.bing.net/th/id/OIP.4C87Kxt8eKeXBSKUXWEjvAHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-    "clicks": 24
+    "clicks": 44
   },
   {
     "id": 271,
@@ -357,7 +381,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://tse4.mm.bing.net/th/id/OIP.DWyHwy23bNGGpFFbPr7mAwHaDi?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-    "clicks": 24
+    "clicks": 50
   },
   {
     "id": 272,
@@ -369,7 +393,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://tse4.mm.bing.net/th/id/OIP.b5NgDuVipNdnGD9A6pdVBwHaEc?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-    "clicks": 9
+    "clicks": 16
   },
   {
     "id": 273,
@@ -381,7 +405,7 @@
     "added": "2026-12-25",
     "notes": "Port of the iOS Version of Cartoon Network's Card Wars (Early Beta)",
     "imageUrl": "https://i.ytimg.com/vi/kVunF3eC00A/maxresdefault.jpg",
-    "clicks": 27
+    "clicks": 63
   },
   {
     "id": 274,
@@ -393,7 +417,7 @@
     "added": "2026-12-25",
     "notes": "Classic Street Brawler Revival!",
     "imageUrl": "https://tse1.mm.bing.net/th/id/OIP.5zIjNLhnpDzrNWPdWQ2mEwHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-    "clicks": 4
+    "clicks": 8
   },
   {
     "id": 275,
@@ -405,7 +429,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://www.numuki.com/game/card/dad-n-me-4131.webp",
-    "clicks": 15
+    "clicks": 25
   },
   {
     "id": 276,
@@ -417,7 +441,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://static.seeles.ai/media/prod/game/cover/1938_459a2143-7159-4539-916f-6ad2aca23a44.jpg",
-    "clicks": 8
+    "clicks": 22
   },
   {
     "id": 277,
@@ -429,7 +453,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://tse3.mm.bing.net/th/id/OIP.lczBzH5V7IucpWa6pw8WxAHaEK?r=0&rs=1&pid=ImgDetMain&o=7&rm=3",
-    "clicks": 7
+    "clicks": 14
   },
   {
     "id": 278,
@@ -441,7 +465,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://picon.ngfiles.com/549000/flash_549242_card.png?f1610476943",
-    "clicks": 7
+    "clicks": 13
   },
   {
     "id": 279,
@@ -453,7 +477,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://th.bing.com/th/id/R.a8e944890af2f0414a1f0c353b143f35?rik=IuzL54TUZtoegQ&pid=ImgRaw&r=0",
-    "clicks": 6
+    "clicks": 9
   },
   {
     "id": 287,
@@ -465,7 +489,31 @@
     "added": "2026-12-25",
     "notes": "no sure about category sorry",
     "imageUrl": "https://xbbdyf.github.io/icey/after-2.webp",
-    "clicks": 9
+    "clicks": 33
+  },
+  {
+    "id": 301,
+    "title": "Frontier Elite II",
+    "url": "https://archive.org/details/frontier_1337.7z",
+    "author": "Etienne Bégué (Txori)",
+    "category": "tier1",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "https://archive.org/download/frontier_1337.7z/FRON01174_00003.jpg",
+    "clicks": 4
+  },
+  {
+    "id": 303,
+    "title": "Cuphead",
+    "url": "https://yisusafp.itch.io/cuphead-psp-edition",
+    "author": "YisusFp",
+    "category": "tier1",
+    "psp1000": true,
+    "added": "2026-12-27",
+    "notes": "",
+    "imageUrl": "https://archive.org/download/cuphead_20261227/cuphead.png",
+    "clicks": 26
   },
   {
     "id": 17,
@@ -477,7 +525,7 @@
     "added": "2026-12-18",
     "notes": "Work in progress PSP implementation of Balatro.",
     "imageUrl": "https://github.com/Luxotick/pspalatro/raw/main/screenshots/ss1.png",
-    "clicks": 18
+    "clicks": 25
   },
   {
     "id": 18,
@@ -489,7 +537,7 @@
     "added": "2026-12-18",
     "notes": "It follows the balance of Balatro Update 1.0.1f and has been tested on real PSP hardware and in PPSSPP.",
     "imageUrl": "https://github.com/akshatgokul/PSPalatroRedux/raw/master/docs/screenshots/round.png",
-    "clicks": 16
+    "clicks": 20
   },
   {
     "id": 19,
@@ -501,7 +549,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 17
   },
   {
     "id": 20,
@@ -513,7 +561,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 14
+    "clicks": 24
   },
   {
     "id": 21,
@@ -525,7 +573,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 28
+    "clicks": 34
   },
   {
     "id": 22,
@@ -537,7 +585,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 17
+    "clicks": 23
   },
   {
     "id": 23,
@@ -549,7 +597,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
+    "clicks": 11
   },
   {
     "id": 24,
@@ -561,7 +609,19 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 5
+  },
+  {
+    "id": 26,
+    "title": "Fallout 1 & 2 (fo2exe)",
+    "url": "https://drive.google.com/file/d/1-dwIKjX7eCM2eJvm1JVc6k0N0rjgmaG-/edit",
+    "author": "dev360deg",
+    "category": "tier2",
+    "psp1000": false,
+    "added": "2026-12-18",
+    "notes": "new link from devs YouTube\n\nstill contains no game files so shouldn’t be taken down",
+    "imageUrl": "",
+    "clicks": 13
   },
   {
     "id": 27,
@@ -573,7 +633,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 19
+    "clicks": 22
   },
   {
     "id": 28,
@@ -585,7 +645,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 25
+    "clicks": 38
   },
   {
     "id": 29,
@@ -597,7 +657,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 14
+    "clicks": 17
   },
   {
     "id": 30,
@@ -609,7 +669,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 20
+    "clicks": 30
   },
   {
     "id": 31,
@@ -621,7 +681,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/e2ZsfzZ.png",
-    "clicks": 32
+    "clicks": 54
   },
   {
     "id": 32,
@@ -633,7 +693,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 14
   },
   {
     "id": 33,
@@ -657,7 +717,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 8
   },
   {
     "id": 35,
@@ -669,7 +729,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 17
+    "clicks": 25
   },
   {
     "id": 36,
@@ -681,7 +741,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/uoscjUC.png",
-    "clicks": 16
+    "clicks": 34
   },
   {
     "id": 37,
@@ -693,7 +753,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 25
+    "clicks": 37
   },
   {
     "id": 38,
@@ -705,7 +765,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 16
+    "clicks": 28
   },
   {
     "id": 39,
@@ -717,7 +777,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 14
   },
   {
     "id": 40,
@@ -729,7 +789,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 7
   },
   {
     "id": 41,
@@ -741,7 +801,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 16
   },
   {
     "id": 42,
@@ -753,7 +813,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 15
   },
   {
     "id": 43,
@@ -765,7 +825,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 8
   },
   {
     "id": 44,
@@ -777,7 +837,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 23
   },
   {
     "id": 45,
@@ -789,7 +849,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 18
+    "clicks": 21
   },
   {
     "id": 46,
@@ -801,7 +861,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 6
   },
   {
     "id": 47,
@@ -813,7 +873,7 @@
     "added": "2026-12-18",
     "notes": "Patches available in Spanish and Italian on GitHub.",
     "imageUrl": "https://i.imgur.com/aj6VBlS.png",
-    "clicks": 41
+    "clicks": 49
   },
   {
     "id": 48,
@@ -825,7 +885,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 15
   },
   {
     "id": 49,
@@ -849,7 +909,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 17
   },
   {
     "id": 51,
@@ -861,7 +921,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 6
   },
   {
     "id": 52,
@@ -873,7 +933,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 53,
@@ -885,7 +945,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 7
   },
   {
     "id": 54,
@@ -897,7 +957,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://archive.org/download/exultpsp.v2.2.slim.cfw.7z/EXUL00773_00002.png",
-    "clicks": 6
+    "clicks": 9
   },
   {
     "id": 55,
@@ -921,7 +981,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 10
   },
   {
     "id": 108,
@@ -933,7 +993,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 12
   },
   {
     "id": 118,
@@ -945,7 +1005,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 28
+    "clicks": 39
   },
   {
     "id": 177,
@@ -956,8 +1016,8 @@
     "psp1000": true,
     "added": "2026-12-19",
     "notes": "",
-    "imageUrl": "",
-    "clicks": 9
+    "imageUrl": "https://www.komstation.com/wp-content/uploads/DooMEd-84.webp",
+    "clicks": 14
   },
   {
     "id": 179,
@@ -969,19 +1029,7 @@
     "added": "2026-12-19",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
-  },
-  {
-    "id": 183,
-    "title": "Doki Doki Literature Club",
-    "url": "https://github.com/LukeZGD/DDLC-3DS",
-    "author": "LukeZGD",
-    "category": "tier2",
-    "psp1000": null,
-    "added": "2026-12-20",
-    "notes": "",
-    "imageUrl": "https://i.imgur.com/cFyqPpC.png",
-    "clicks": 16
+    "clicks": 8
   },
   {
     "id": 197,
@@ -991,9 +1039,9 @@
     "category": "tier2",
     "psp1000": null,
     "added": "2026-12-20",
-    "notes": "",
+    "notes": "Use the other port",
     "imageUrl": "https://preview.redd.it/wip-bsht-buckshot-roulette-portable-a-c-rewrite-v0-xobtt7pivkwh1.jpeg?width=960&format=pjpg&auto=webp&s=dc0188fb79456cc1ff097c285c0ffd4a1c0b9266",
-    "clicks": 13
+    "clicks": 19
   },
   {
     "id": 204,
@@ -1005,7 +1053,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "https://private-user-images.githubusercontent.com/87281326/753529347-376e1bee-22a6-4bb5-94d2-4a8fc48283b8.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTgxNTc1NDksIm5iZiI6MTc5ODE1NzI0OSwicGF0aCI6Ii84NzI4MTMyNi83NTM1MjkzNDctMzc2ZTFiZWUtMjJhNi00YmI1LTk0ZDItNGE4ZmM0ODI4M2I4LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNjEyMjUlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjYxMjI1VDAwMDcyOVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPTRiNDJjNjk5N2M2ZDUwMmNlNmJiY2IyYmM2YjM2MDg4MGIwNGM1ZTIwNWQyNzUyN2RlMjViOTA5N2IxMzRmYzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0JnJlc3BvbnNlLWNvbnRlbnQtdHlwZT1pbWFnZSUyRnBuZyJ9.EYVfsHrtJKUtJnPvzLd5x4qtZyGussZ_D1LRuf5PshM",
-    "clicks": 2
+    "clicks": 4
   },
   {
     "id": 205,
@@ -1017,7 +1065,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "https://i.imgur.com/of3sKfr.png",
-    "clicks": 28
+    "clicks": 50
   },
   {
     "id": 208,
@@ -1029,7 +1077,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 18
   },
   {
     "id": 212,
@@ -1041,7 +1089,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "https://github.com/amdray/bounce_zero/raw/main/docs/screenshots/BOUN01179_00002.jpg",
-    "clicks": 9
+    "clicks": 12
   },
   {
     "id": 218,
@@ -1053,7 +1101,7 @@
     "added": "2026-12-23",
     "notes": "In some countries, this website is unavailable. Therefore, please use a VPN if the website does not open.",
     "imageUrl": "https://archive.org/download/dividead.7z/DIVI00826_00001.png",
-    "clicks": 9
+    "clicks": 13
   },
   {
     "id": 231,
@@ -1065,7 +1113,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 7
   },
   {
     "id": 233,
@@ -1077,7 +1125,7 @@
     "added": "2026-12-23",
     "notes": "Patches available in Italian, French, German and Spanish with Europe rom",
     "imageUrl": "https://i.imgur.com/LzUbmy9.png",
-    "clicks": 60
+    "clicks": 104
   },
   {
     "id": 236,
@@ -1089,7 +1137,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 8
+    "clicks": 10
   },
   {
     "id": 237,
@@ -1113,7 +1161,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 15
   },
   {
     "id": 239,
@@ -1125,7 +1173,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 8
   },
   {
     "id": 240,
@@ -1137,7 +1185,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 14
   },
   {
     "id": 241,
@@ -1149,7 +1197,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 18
   },
   {
     "id": 245,
@@ -1161,7 +1209,7 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "",
-    "clicks": 15
+    "clicks": 24
   },
   {
     "id": 247,
@@ -1173,7 +1221,7 @@
     "added": "2026-12-24",
     "notes": "Ps2 game",
     "imageUrl": "",
-    "clicks": 15
+    "clicks": 20
   },
   {
     "id": 249,
@@ -1184,8 +1232,8 @@
     "psp1000": null,
     "added": "2026-12-24",
     "notes": "",
-    "imageUrl": "",
-    "clicks": 4
+    "imageUrl": "https://archive.org/download/fheroes.7z/snap002.png",
+    "clicks": 7
   },
   {
     "id": 283,
@@ -1197,7 +1245,7 @@
     "added": "2026-12-25",
     "notes": "Also called Super Cat Bros",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 8
   },
   {
     "id": 284,
@@ -1209,7 +1257,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://github.com/pierrelouys/dancing_eyes_psp/raw/main/docs/img/20261225051502.png",
-    "clicks": 8
+    "clicks": 12
   },
   {
     "id": 286,
@@ -1221,7 +1269,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://i.imgur.com/xRdMbeX.png",
-    "clicks": 4
+    "clicks": 13
   },
   {
     "id": 288,
@@ -1233,7 +1281,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "",
-    "clicks": 2
+    "clicks": 3
   },
   {
     "id": 292,
@@ -1245,7 +1293,7 @@
     "added": "2026-12-26",
     "notes": "Korean language only.",
     "imageUrl": "https://i.imgur.com/ywnwzTZ.png",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 56,
@@ -1257,7 +1305,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 57,
@@ -1269,7 +1317,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 14
   },
   {
     "id": 58,
@@ -1281,7 +1329,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 22
   },
   {
     "id": 59,
@@ -1293,7 +1341,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 6
   },
   {
     "id": 60,
@@ -1305,7 +1353,7 @@
     "added": "2026-12-18",
     "notes": "Adds modern features such as free camera movement, GPS navigation, saving anywhere, custom skins, MP3 music support and alternative HUD styles inspired by Liberty City Stories.",
     "imageUrl": "https://github.com/hobbo91/Re3-PSP-DX/raw/main/screens/pic_0001.png",
-    "clicks": 10
+    "clicks": 23
   },
   {
     "id": 61,
@@ -1317,7 +1365,7 @@
     "added": "2026-12-18",
     "notes": "original ps2 version",
     "imageUrl": "https://i.imgur.com/tcwV1zL.png",
-    "clicks": 15
+    "clicks": 23
   },
   {
     "id": 62,
@@ -1329,7 +1377,7 @@
     "added": "2026-12-18",
     "notes": "Original ps2 version",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 7
   },
   {
     "id": 63,
@@ -1341,7 +1389,7 @@
     "added": "2026-12-18",
     "notes": "Adds modern features such as free camera movement, GPS navigation, saving anywhere, custom skins, MP3 music support and alternative HUD styles inspired by Liberty City Stories.",
     "imageUrl": "https://github.com/hobbo91/ReVC-PSP-DX/raw/main/screens/pic_0001.png",
-    "clicks": 15
+    "clicks": 28
   },
   {
     "id": 64,
@@ -1365,7 +1413,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 21
   },
   {
     "id": 66,
@@ -1377,7 +1425,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 25
+    "clicks": 45
   },
   {
     "id": 67,
@@ -1389,7 +1437,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 11
   },
   {
     "id": 68,
@@ -1401,7 +1449,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 22
   },
   {
     "id": 69,
@@ -1413,7 +1461,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
+    "clicks": 12
   },
   {
     "id": 70,
@@ -1425,7 +1473,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 3
   },
   {
     "id": 71,
@@ -1437,7 +1485,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/TQnY0QV.png",
-    "clicks": 2
+    "clicks": 3
   },
   {
     "id": 72,
@@ -1449,7 +1497,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/z7KIln9.png",
-    "clicks": 9
+    "clicks": 14
   },
   {
     "id": 73,
@@ -1461,7 +1509,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://github.com/StefanTsonev/ultrapool-psp/raw/main/screenshots/shop.jpg",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 74,
@@ -1473,7 +1521,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://m.gjcdn.net/game-screenshot/300/50290769-ll-mqt2ti9b-v4.webp",
-    "clicks": 11
+    "clicks": 14
   },
   {
     "id": 75,
@@ -1485,7 +1533,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 10
   },
   {
     "id": 76,
@@ -1497,7 +1545,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 77,
@@ -1509,7 +1557,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 12
+    "clicks": 18
   },
   {
     "id": 114,
@@ -1517,11 +1565,11 @@
     "url": "https://github.com/sldrug/BLACK-PSP/",
     "author": "MwhiteMax",
     "category": "tier3",
-    "psp1000": null,
+    "psp1000": true,
     "added": "2026-12-18",
-    "notes": "Patches available in french and Italian on GitHub.",
+    "notes": "",
     "imageUrl": "https://github.com/sldrug/BLACK-PSP/raw/main/media/shots/02.png",
-    "clicks": 7
+    "clicks": 22
   },
   {
     "id": 124,
@@ -1533,7 +1581,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://github.com/halo-handheld/halo-handheld/raw/main/docs/screenshots/bloodgulch.png",
-    "clicks": 11
+    "clicks": 26
   },
   {
     "id": 132,
@@ -1545,7 +1593,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 150,
@@ -1557,7 +1605,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 7
   },
   {
     "id": 174,
@@ -1569,7 +1617,7 @@
     "added": "2026-12-19",
     "notes": "",
     "imageUrl": "",
-    "clicks": 10
+    "clicks": 14
   },
   {
     "id": 190,
@@ -1581,7 +1629,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 5
   },
   {
     "id": 206,
@@ -1605,7 +1653,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 210,
@@ -1617,7 +1665,7 @@
     "added": "2026-12-22",
     "notes": "Native port of Plants vs. Zombies (Steam GOTY) for Sony PSP (every model), built on top of the re-plants-vs-zombies decompilation and its console forks.",
     "imageUrl": "",
-    "clicks": 21
+    "clicks": 32
   },
   {
     "id": 235,
@@ -1629,7 +1677,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 11
   },
   {
     "id": 243,
@@ -1641,7 +1689,7 @@
     "added": "2026-12-23",
     "notes": "Adds modern features such as free camera movement with free aim, saving anywhere, auto-save, fully remappable controls, a built-in cheats menu and a HUD inspired by the Stories games.",
     "imageUrl": "https://github.com/hobbo91/ReSA-PSP-DX/raw/main/screens/pic_0001.png",
-    "clicks": 36
+    "clicks": 53
   },
   {
     "id": 293,
@@ -1653,7 +1701,31 @@
     "added": "2026-12-26",
     "notes": "",
     "imageUrl": "",
-    "clicks": 0
+    "clicks": 2
+  },
+  {
+    "id": 294,
+    "title": "Papa's Freezeria",
+    "url": "https://pspstore.baboonlabs.io/app/papa-s-freezeria-for-psp-with",
+    "author": "Lucas",
+    "category": "tier3",
+    "psp1000": true,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 4
+  },
+  {
+    "id": 302,
+    "title": "Milk inside a bag of milk inside a bag of milk",
+    "url": "https://github.com/fadedkoala9/milk-psp",
+    "author": "fadedkoala9",
+    "category": "tier3",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 2
   },
   {
     "id": 78,
@@ -1665,7 +1737,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 3
   },
   {
     "id": 79,
@@ -1677,7 +1749,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 9
   },
   {
     "id": 80,
@@ -1689,7 +1761,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://private-user-images.githubusercontent.com/340925888/671065221-7c152217-cc77-43e6-b1f4-e62a24ac6afa.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTgxNTcwNzAsIm5iZiI6MTc5ODE1Njc3MCwicGF0aCI6Ii8zNDA5MjU4ODgvNjcxMDY1MjIxLTdjMTUyMjE3LWNjNzctNDNlNi1iMWY0LWU2MmEyNGFjNmFmYS5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYxMjI0JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MTIyNFQyMzU5MzBaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1mNTExNjE4ZjA5M2YxZDhjNDYyMjgyZTllNjQ3MDEyZGZiN2ZlOWJkMjBmOTY0Nzk5YzA1MjNhYTkzMmRlMmZiJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZyZXNwb25zZS1jb250ZW50LXR5cGU9aW1hZ2UlMkZwbmcifQ.FjFa3dX4nB0wg6VHZUrvromGrybVTx1ujCM4_hX3nu4",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 81,
@@ -1701,7 +1773,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 8
+    "clicks": 10
   },
   {
     "id": 82,
@@ -1713,7 +1785,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 30
+    "clicks": 48
   },
   {
     "id": 83,
@@ -1737,7 +1809,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/E6HFOr6.png",
-    "clicks": 10
+    "clicks": 15
   },
   {
     "id": 86,
@@ -1749,7 +1821,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/JxX8hFh.png",
-    "clicks": 4
+    "clicks": 5
   },
   {
     "id": 87,
@@ -1761,7 +1833,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 3
   },
   {
     "id": 88,
@@ -1773,7 +1845,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/XzPx3kS.png",
-    "clicks": 5
+    "clicks": 10
   },
   {
     "id": 89,
@@ -1785,7 +1857,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 2
+    "clicks": 4
   },
   {
     "id": 90,
@@ -1833,7 +1905,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/r0f3p5k.png",
-    "clicks": 1
+    "clicks": 4
   },
   {
     "id": 95,
@@ -1845,7 +1917,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/4SNX16H.png",
-    "clicks": 12
+    "clicks": 18
   },
   {
     "id": 96,
@@ -1857,7 +1929,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/MvVmO0M.png",
-    "clicks": 5
+    "clicks": 11
   },
   {
     "id": 98,
@@ -1881,7 +1953,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "https://i.imgur.com/HQFTldQ.png",
-    "clicks": 13
+    "clicks": 21
   },
   {
     "id": 100,
@@ -1893,7 +1965,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 5
   },
   {
     "id": 101,
@@ -1905,7 +1977,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 102,
@@ -1929,7 +2001,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 0
+    "clicks": 1
   },
   {
     "id": 120,
@@ -1941,7 +2013,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 149,
@@ -1965,7 +2037,7 @@
     "added": "2026-12-18",
     "notes": "Content-complete, release-incomplete. the run loop closes, and the host suite passes with no failures. What is missing is release work, not content",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 175,
@@ -1977,7 +2049,7 @@
     "added": "2026-12-19",
     "notes": "",
     "imageUrl": "",
-    "clicks": 14
+    "clicks": 16
   },
   {
     "id": 185,
@@ -2001,7 +2073,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 33
+    "clicks": 46
   },
   {
     "id": 211,
@@ -2037,7 +2109,7 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 6
   },
   {
     "id": 254,
@@ -2061,7 +2133,7 @@
     "added": "2026-12-26",
     "notes": "",
     "imageUrl": "https://i.imgur.com/MEXwK7x.png",
-    "clicks": 2
+    "clicks": 3
   },
   {
     "id": 291,
@@ -2073,7 +2145,7 @@
     "added": "2026-12-26",
     "notes": "",
     "imageUrl": "https://i.imgur.com/107zxv4.png",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 103,
@@ -2229,19 +2301,19 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 23
+    "clicks": 37
   },
   {
     "id": 116,
     "title": "Call of Duty 4 (multiplayer)",
-    "url": "https://www.reddit.com/r/PSP/comments/1yil7xg/cod4psp_cod4x_psp_multiplayer_port/",
+    "url": "https://www.reddit.com/r/PSP/comments/1yualj2/cod4psp_now_connects_to_live_cod4x_pc_servers/",
     "author": "YungGlocc",
     "category": "wip",
     "psp1000": null,
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 21
   },
   {
     "id": 119,
@@ -2253,7 +2325,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 21
+    "clicks": 34
   },
   {
     "id": 123,
@@ -2265,7 +2337,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 13
   },
   {
     "id": 125,
@@ -2289,7 +2361,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 9
   },
   {
     "id": 127,
@@ -2301,7 +2373,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 6
   },
   {
     "id": 128,
@@ -2313,7 +2385,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 15
+    "clicks": 19
   },
   {
     "id": 129,
@@ -2325,7 +2397,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
+    "clicks": 14
   },
   {
     "id": 130,
@@ -2337,7 +2409,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 7
   },
   {
     "id": 131,
@@ -2349,7 +2421,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 6
   },
   {
     "id": 133,
@@ -2361,7 +2433,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 17
   },
   {
     "id": 134,
@@ -2373,7 +2445,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 19
+    "clicks": 29
   },
   {
     "id": 135,
@@ -2385,7 +2457,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 8
   },
   {
     "id": 136,
@@ -2409,7 +2481,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 9
   },
   {
     "id": 143,
@@ -2433,7 +2505,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 16
   },
   {
     "id": 151,
@@ -2445,7 +2517,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 7
   },
   {
     "id": 176,
@@ -2457,7 +2529,7 @@
     "added": "2026-12-19",
     "notes": "",
     "imageUrl": "",
-    "clicks": 15
+    "clicks": 27
   },
   {
     "id": 193,
@@ -2469,7 +2541,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
+    "clicks": 11
   },
   {
     "id": 194,
@@ -2481,7 +2553,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 17
   },
   {
     "id": 195,
@@ -2493,19 +2565,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 7
-  },
-  {
-    "id": 198,
-    "title": "Garry’s Mod",
-    "url": "https://pspstore.baboonlabs.io/app/hamada-s-mod",
-    "author": "Retcon26",
-    "category": "wip",
-    "psp1000": true,
-    "added": "2026-12-20",
-    "notes": "Not complete yet, may change drastically in the future",
-    "imageUrl": "",
-    "clicks": 7
+    "clicks": 8
   },
   {
     "id": 202,
@@ -2541,7 +2601,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 14
+    "clicks": 23
   },
   {
     "id": 246,
@@ -2552,8 +2612,8 @@
     "psp1000": null,
     "added": "2026-12-24",
     "notes": "",
-    "imageUrl": "",
-    "clicks": 6
+    "imageUrl": "https://cdn2.spiele-umsonst.de/flash_thumb/saszombieassault3new.jpg",
+    "clicks": 11
   },
   {
     "id": 266,
@@ -2565,11 +2625,11 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 2
   },
   {
     "id": 281,
-    "title": "DBZ Budokai Tenkaichi 3",
+    "title": "Dragon Ball Z: Budokai Tenkaichi 3",
     "url": "https://discord.com/channels/1526864492254855238/1561417535352602624/1582449405347500142",
     "author": "ANG",
     "category": "wip",
@@ -2577,7 +2637,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "",
-    "clicks": 17
+    "clicks": 36
   },
   {
     "id": 282,
@@ -2589,7 +2649,7 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 12
   },
   {
     "id": 285,
@@ -2601,7 +2661,55 @@
     "added": "2026-12-25",
     "notes": "",
     "imageUrl": "https://github.com/midiboyzz/nfsmw-psp/raw/main/capturas/54-luz-coche-carrera.png",
-    "clicks": 7
+    "clicks": 18
+  },
+  {
+    "id": 297,
+    "title": "Dragon Ball Z: Budokai Tenkaichi 3",
+    "url": "https://www.reddit.com/r/PSP/s/uGiVwSFwad",
+    "author": "EconomyMeet",
+    "category": "wip",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 3
+  },
+  {
+    "id": 298,
+    "title": "Plants vs Zombies DS",
+    "url": "https://www.reddit.com/r/PSP/s/UebyUkbNzz",
+    "author": "Old-Woodpecker-184",
+    "category": "wip",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 4
+  },
+  {
+    "id": 299,
+    "title": "Deltarune",
+    "url": "https://git.abduznik.dev/arb/deltarune-psp",
+    "author": "Arb",
+    "category": "wip",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 3
+  },
+  {
+    "id": 300,
+    "title": "Fallout New Vegas",
+    "url": "https://github.com/MrZum0/fnv-psp",
+    "author": "MrZum0 (AI-Assisted)",
+    "category": "wip",
+    "psp1000": true,
+    "added": "2026-12-26",
+    "notes": "Started life as an experimentation with AI capabilities but now quite a rapidly improving project.",
+    "imageUrl": "",
+    "clicks": 14
   },
   {
     "id": 153,
@@ -2613,7 +2721,7 @@
     "added": "2026-12-18",
     "notes": "Patches available in Spanish on GitHub",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 8
   },
   {
     "id": 154,
@@ -2637,7 +2745,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 5
   },
   {
     "id": 156,
@@ -2649,7 +2757,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 4
   },
   {
     "id": 157,
@@ -2661,11 +2769,11 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 2
+    "clicks": 5
   },
   {
     "id": 158,
-    "title": "Minecraft: Pocket Edition",
+    "title": "Minecraft:  Java Edition 1.5.2",
     "url": "https://github.com/Pencea-Flavius/Minecraft-PE-PSP",
     "author": "Pencea-Flavius",
     "category": "recreations",
@@ -2673,7 +2781,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 9
+    "clicks": 18
   },
   {
     "id": 159,
@@ -2685,7 +2793,7 @@
     "added": "2026-12-18",
     "notes": "Last update Is named 4.6 fix 2",
     "imageUrl": "",
-    "clicks": 6
+    "clicks": 9
   },
   {
     "id": 160,
@@ -2697,7 +2805,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 3
   },
   {
     "id": 162,
@@ -2709,7 +2817,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 6
   },
   {
     "id": 163,
@@ -2721,7 +2829,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 8
   },
   {
     "id": 164,
@@ -2733,7 +2841,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 4
   },
   {
     "id": 180,
@@ -2745,7 +2853,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 15
+    "clicks": 20
   },
   {
     "id": 181,
@@ -2757,7 +2865,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 10
   },
   {
     "id": 186,
@@ -2769,7 +2877,7 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 2
+    "clicks": 3
   },
   {
     "id": 187,
@@ -2781,7 +2889,19 @@
     "added": "2026-12-20",
     "notes": "",
     "imageUrl": "",
-    "clicks": 5
+    "clicks": 8
+  },
+  {
+    "id": 198,
+    "title": "Garry’s Mod",
+    "url": "https://pspstore.baboonlabs.io/app/hamada-s-mod",
+    "author": "Retcon26",
+    "category": "recreations",
+    "psp1000": true,
+    "added": "2026-12-20",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 12
   },
   {
     "id": 209,
@@ -2793,7 +2913,7 @@
     "added": "2026-12-22",
     "notes": "",
     "imageUrl": "",
-    "clicks": 8
+    "clicks": 13
   },
   {
     "id": 220,
@@ -2805,7 +2925,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 13
+    "clicks": 18
   },
   {
     "id": 221,
@@ -2829,7 +2949,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 5
   },
   {
     "id": 223,
@@ -2865,7 +2985,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 11
+    "clicks": 16
   },
   {
     "id": 232,
@@ -2877,127 +2997,7 @@
     "added": "2026-12-23",
     "notes": "",
     "imageUrl": "",
-    "clicks": 15
-  },
-  {
-    "id": 255,
-    "title": "Hobo 2",
-    "url": "https://www.mediafire.com/file/84wtoxmyu4otg9o/Hobo2+PSP.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 1
-  },
-  {
-    "id": 256,
-    "title": "Card Wars Kingdom",
-    "url": "https://www.mediafire.com/file/cz9f9exgjxuitbl/CardWarsKingdom-PSP+(2).zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: iOS game (Cartoon Network).",
-    "imageUrl": "",
-    "clicks": 1
-  },
-  {
-    "id": 257,
-    "title": "Madness: Accelerant",
-    "url": "https://www.mediafire.com/file/xkf9lk6ewj4ngg3/MADNESS+FIXED.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game",
-    "imageUrl": "",
-    "clicks": 2
-  },
-  {
-    "id": 258,
-    "title": "Plants vs. Zombies Fusion",
-    "url": "https://www.mediafire.com/file/nyzwyfqysl81wkw/PVZFUSIONPORT.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Android fan game.",
-    "imageUrl": "",
-    "clicks": 3
-  },
-  {
-    "id": 259,
-    "title": "Madness: Retaliation",
-    "url": "https://www.mediafire.com/file/win7hxyrubmpk7v/MadnessRetaliationpsp.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 0
-  },
-  {
-    "id": 260,
-    "title": "Gangsta Bean",
-    "url": "https://www.mediafire.com/file/7m5g53lgy15hftb/GangstaBeanPSP.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 3
-  },
-  {
-    "id": 261,
-    "title": "Madness: Premeditation",
-    "url": "https://www.mediafire.com/file/s2tycjq0x5uzzoj/MadnessPremeditationpsp.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 0
-  },
-  {
-    "id": 262,
-    "title": "Madness: Lunacy",
-    "url": "https://www.mediafire.com/file/9z8exg4v2tflgat/MadnessLunacypsp.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 1
-  },
-  {
-    "id": 263,
-    "title": "Dad 'n Me",
-    "url": "https://www.reddit.com/r/PSP/s/WBG2ZMLTRN",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Original: Flash game.",
-    "imageUrl": "",
-    "clicks": 3
-  },
-  {
-    "id": 264,
-    "title": "Ratchet & Clank: Before the Nexus",
-    "url": "https://www.mediafire.com/file/x8i510pifa2enfu/RatchetNexuspsp.zip/file",
-    "author": "ReliefBeginning9903",
-    "category": "recreations",
-    "psp1000": null,
-    "added": "2026-12-24",
-    "notes": "Android and iOS game",
-    "imageUrl": "",
-    "clicks": 3
+    "clicks": 18
   },
   {
     "id": 265,
@@ -3009,7 +3009,19 @@
     "added": "2026-12-24",
     "notes": "",
     "imageUrl": "https://cdn2.spiele-umsonst.de/flash_thumb/thingthing4new.webp",
-    "clicks": 0
+    "clicks": 2
+  },
+  {
+    "id": 296,
+    "title": "Minecraft Legacy edition vers. TU17",
+    "url": "https://pspstore.baboonlabs.io/app/minecraft-legacy-console",
+    "author": "Pencea Flavius",
+    "category": "recreations",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "",
+    "imageUrl": "",
+    "clicks": 2
   },
   {
     "id": 2,
@@ -3021,7 +3033,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 1
+    "clicks": 3
   },
   {
     "id": 165,
@@ -3033,19 +3045,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 24
-  },
-  {
-    "id": 6,
-    "title": "Crossy Road",
-    "url": "https://www.patreon.com/PSP_DEV/posts/crossy-road-psp-176052629",
-    "author": "PSP_DEV",
-    "category": "abandoned",
-    "psp1000": null,
-    "added": "2026-12-18",
-    "notes": "dead link",
-    "imageUrl": "",
-    "clicks": 18
+    "clicks": 42
   },
   {
     "id": 25,
@@ -3057,19 +3057,7 @@
     "added": "2026-12-18",
     "notes": "Dead link",
     "imageUrl": "",
-    "clicks": 1
-  },
-  {
-    "id": 26,
-    "title": "Fallout 1 & 2 (fo2exe)",
-    "url": "https://fo2exe.com/",
-    "author": "dev360deg",
-    "category": "abandoned",
-    "psp1000": false,
-    "added": "2026-12-18",
-    "notes": "Dead link",
-    "imageUrl": "",
-    "clicks": 0
+    "clicks": 2
   },
   {
     "id": 91,
@@ -3129,7 +3117,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 6
   },
   {
     "id": 139,
@@ -3141,7 +3129,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 5
   },
   {
     "id": 141,
@@ -3153,7 +3141,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 0
+    "clicks": 5
   },
   {
     "id": 142,
@@ -3177,7 +3165,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 0
+    "clicks": 1
   },
   {
     "id": 145,
@@ -3225,7 +3213,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 4
+    "clicks": 5
   },
   {
     "id": 161,
@@ -3249,7 +3237,7 @@
     "added": "2026-12-18",
     "notes": "",
     "imageUrl": "",
-    "clicks": 3
+    "clicks": 6
   },
   {
     "id": 167,
@@ -3283,8 +3271,32 @@
     "category": "abandoned",
     "psp1000": null,
     "added": "2026-12-18",
-    "notes": "",
+    "notes": "Dead link",
     "imageUrl": "",
-    "clicks": 0
+    "clicks": 1
+  },
+  {
+    "id": 295,
+    "title": "Cuphead",
+    "url": "https://github.com/YisusFP/CupheadRust",
+    "author": "YisusFP",
+    "category": "abandoned",
+    "psp1000": null,
+    "added": "2026-12-26",
+    "notes": "It' s out so no more in develop https://yisusafp.itch.io/cuphead-psp-edition",
+    "imageUrl": "",
+    "clicks": 6
+  },
+  {
+    "id": 304,
+    "title": "SAS: Zombie Assault 3",
+    "url": "https://www.mediafire.com/file/ii58cnew8nfbp8m/SASZA3BETA!.zip/file",
+    "author": "ReliefBeginning9903",
+    "category": "abandoned",
+    "psp1000": true,
+    "added": "2026-12-27",
+    "notes": "Duplicate Is on develop",
+    "imageUrl": "https://cdn2.spiele-umsonst.de/flash_thumb/saszombieassault3new.jpg",
+    "clicks": 2
   }
 ]
