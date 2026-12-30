@@ -176,7 +176,9 @@ function serialize(row, includePrivate) {
     added: row.added,
     notes: row.notes || "",
     imageUrl: row.image_url || "",
-    clicks: Math.max(0, Number(row.clicks) || 0)
+    clicks: Math.max(0, Number(row.clicks) || 0),
+    upvotes: Number(row.upvotes) || 0,
+    downvotes: Number(row.downvotes) || 0
   };
   // The verification flag is deliberately omitted from the public API payload.
   if (includePrivate) {
@@ -189,7 +191,7 @@ function serialize(row, includePrivate) {
 async function getEntries(db, includePrivate = false) {
   const ordering = includePrivate ? "verified ASC, added DESC, id DESC" : `${CATEGORY_ORDER}, added, id`;
   const { results } = await db.prepare(`
-    SELECT id, title, url, author, category, psp1000, status, verified, added, notes, image_url, clicks
+    SELECT id, title, url, author, category, psp1000, status, verified, added, notes, image_url, clicks, upvotes, downvotes
     FROM entries ORDER BY ${ordering}
   `).all();
   return results.map((row) => serialize(row, includePrivate));
@@ -292,6 +294,18 @@ async function handleClick(env, id) {
   return response({ ok: true });
 }
 
+// One request per vote. Repeat votes are only blocked in the browser, which is
+// enough for a popularity hint and costs no extra reads or writes here.
+// The new totals are returned so the page never has to reload the list.
+async function handleVote(env, id, direction) {
+  const column = direction === "up" ? "upvotes" : "downvotes";
+  const row = await env.DB.prepare(
+    `UPDATE entries SET ${column} = ${column} + 1 WHERE id = ? RETURNING upvotes, downvotes`
+  ).bind(id).first();
+  if (!row) throw new HttpError("Entry not found.", 404);
+  return response({ ok: true, upvotes: row.upvotes, downvotes: row.downvotes });
+}
+
 // Visitor edits take effect immediately but are flagged for moderator review.
 // Title, author and Added date are never writable through this route.
 async function handlePublicEdit(request, env, id) {
@@ -364,6 +378,9 @@ async function route(request, env) {
 
   const click = path.match(/^\/api\/entries\/(\d+)\/click$/);
   if (click && method === "POST") return handleClick(env, parseId(click[1]));
+
+  const vote = path.match(/^\/api\/entries\/(\d+)\/vote\/(up|down)$/);
+  if (vote && method === "POST") return handleVote(env, parseId(vote[1]), vote[2]);
 
   const publicEntry = path.match(/^\/api\/entries\/(\d+)$/);
   if (publicEntry && method === "PATCH") return handlePublicEdit(request, env, parseId(publicEntry[1]));

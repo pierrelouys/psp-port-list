@@ -16,9 +16,11 @@
     ["Author", (entry) => entry.author || ""],
     ["PSP-1000", (entry) => entry.psp1000 === false ? 0 : entry.psp1000 === true ? 1 : 2],
     ["Added", (entry) => dateValue(entry.added, "")],
-    ["Clicks", clickCount]
+    ["Clicks", clickCount],
+    ["Votes", (entry) => (Number(entry.upvotes) || 0) - (Number(entry.downvotes) || 0)]
   ];
-  const CLICKS_SORT = SORTS.length - 1;
+  const CLICKS_SORT = 4;
+  const VOTES_SORT = 5;
 
   let searchTileList = null;
   let loadedEntries = [];
@@ -232,6 +234,81 @@
     return button;
   }
 
+  // --- Votes ---
+
+  // One vote per port per browser session, remembered locally so that repeat
+  // clicks never reach the Worker.
+  const VOTES_KEY = "psp-votes";
+  const votes = (() => {
+    try {
+      return new Map(Object.entries(JSON.parse(sessionStorage.getItem(VOTES_KEY)) || {}));
+    } catch {
+      return new Map();
+    }
+  })();
+
+  function saveVotes() {
+    try {
+      sessionStorage.setItem(VOTES_KEY, JSON.stringify(Object.fromEntries(votes)));
+    } catch {
+      // Storage blocked: the in-memory map still covers this page view.
+    }
+  }
+
+  // A port can have tiles in several lists, so every copy is updated together.
+  function showVotes(entry, group) {
+    const choice = votes.get(String(entry.id));
+    for (const button of group.children) {
+      const { direction } = button.dataset;
+      const count = Number(entry[`${direction}votes`]) || 0;
+      button.lastChild.textContent = count.toLocaleString();
+      button.setAttribute("aria-label",
+        `${direction === "up" ? "Upvote" : "Downvote"} ${displayTitle(entry)} (${count})`);
+      button.setAttribute("aria-pressed", String(choice === direction));
+      // aria-disabled rather than disabled, so keyboard focus is not lost.
+      button.setAttribute("aria-disabled", String(Boolean(choice)));
+    }
+  }
+
+  function refreshVotes(entry) {
+    document.querySelectorAll(`[data-vote-id="${entry.id}"]`).forEach((group) => showVotes(entry, group));
+  }
+
+  async function castVote(entry, direction) {
+    const id = String(entry.id);
+    if (votes.has(id)) return;
+    const column = `${direction}votes`;
+    const previous = Number(entry[column]) || 0;
+    // Shown and locked before the request, so mashing sends nothing more.
+    votes.set(id, direction);
+    entry[column] = previous + 1;
+    refreshVotes(entry);
+    try {
+      const totals = await window.PSP_API.vote(entry.id, direction);
+      entry.upvotes = totals.upvotes;
+      entry.downvotes = totals.downvotes;
+    } catch (error) {
+      votes.delete(id);
+      entry[column] = previous;
+      toast(error.message, "error");
+    }
+    saveVotes();
+    refreshVotes(entry);
+  }
+
+  function voteButtons(entry) {
+    const group = el("div", { className: "port-tile-votes", "data-vote-id": entry.id },
+      ...["up", "down"].map((direction) => {
+        const button = el("button", { type: "button", className: "vote-button", "data-direction": direction },
+          el("span", { "aria-hidden": "true", textContent: direction === "up" ? "▲" : "▼" }),
+          el("span"));
+        button.addEventListener("click", () => castVote(entry, direction));
+        return button;
+      }));
+    showVotes(entry, group);
+    return group;
+  }
+
   // --- Tiles ---
 
   function tileScreenshot(entry) {
@@ -266,6 +343,7 @@
         el("span", { className: "port-tile-date", textContent: `Added ${dateValue(entry.added)}` })),
       notes && el("p", { className: "port-tile-notes", textContent: notes }),
       el("div", { className: "port-tile-footer" },
+        voteButtons(entry),
         el("span", { className: "port-tile-clicks", textContent: clickLabel(clickCount(entry)) })));
   }
 
@@ -347,7 +425,7 @@
 
     showDirection();
     sortSelect.addEventListener("change", () => {
-      direction = Number(sortSelect.value) === CLICKS_SORT ? -1 : 1;
+      direction = Number(sortSelect.value) >= CLICKS_SORT ? -1 : 1;
       showDirection();
       render();
     });
@@ -402,8 +480,10 @@
       icon: '<path d="m12 3 9 4.5-9 4.5-9-4.5ZM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/>' },
     { id: "newest", label: "Newest releases", categories: RELEASES, sort: ADDED_SORT, direction: -1,
       icon: '<path d="M4 5.5h16v15H4zM4 10h16M8 3v5M16 3v5M12 12.5v5M9.500 15h5"/>' },
-    { id: "popular", label: "Most popular", categories: RELEASES, sort: CLICKS_SORT, direction: -1,
+    { id: "popular", label: "Most clicked", categories: RELEASES, sort: CLICKS_SORT, direction: -1,
       icon: '<path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H4.5C4.500 9 6 11 8.500 11M16 6h3.500c0 3-1.500 5-4 5M12 13v4M8 20h8M10 17h4v3h-4z"/>' },
+    { id: "upvoted", label: "Most upvoted", categories: [...RELEASES, "tier5"], sort: VOTES_SORT, direction: -1,
+      icon: '<path d="M7 10.5h-3.500V20H7ZM7 10.500 11.500 3.500c2 0 2.500 1.500 2 3.500l-.5 2.500h5a2 2 0 0 1 2 2.400l-1.400 6.500a2 2 0 0 1-2 1.600H7"/>' },
     { id: "pick", label: "Pick one for me",
       icon: '<rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01"/>' },
     { id: "wip-only", label: "WIP only", categories: ["wip", "wip_recreations"], sort: ADDED_SORT, direction: -1,

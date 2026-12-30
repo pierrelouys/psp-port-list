@@ -38,6 +38,9 @@
   window.PSP_API = {
     entriesUrl: configured ? `${base}/api/entries` : "",
     trackClick,
+    // No body or custom headers, so the browser sends no CORS preflight:
+    // one vote is exactly one Worker request.
+    vote: (id, direction) => request(`/api/entries/${id}/vote/${direction}`, { method: "POST" }),
     getEntries: () => request("/api/entries"),
     submit: (body) => request("/api/submissions", { method: "POST", body }),
     editEntry: (id, body) => request(`/api/entries/${id}`, { method: "PATCH", body }),

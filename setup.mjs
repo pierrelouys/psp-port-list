@@ -47,6 +47,12 @@ const MIGRATIONS = [
     file: "0006-add-screenshot-image-url.sql",
     probe: "SELECT image_url FROM entries LIMIT 0",
     missing: /no such column:\s*image_url/i
+  },
+  {
+    name: "vote counters",
+    file: "0007-add-votes.sql",
+    probe: "SELECT upvotes, downvotes FROM entries LIMIT 0",
+    missing: /no such column:\s*(up|down)votes/i
   }
 ];
 // Another run may have applied the same migration in the meantime.

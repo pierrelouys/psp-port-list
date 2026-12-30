@@ -16,7 +16,9 @@ CREATE TABLE IF NOT EXISTS entries (
   added TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d', 'now')),
   notes TEXT NOT NULL DEFAULT '' CHECK (length(notes) <= 300),
   image_url TEXT NOT NULL DEFAULT '' CHECK (length(image_url) <= 2048),
-  clicks INTEGER NOT NULL DEFAULT 0 CHECK (clicks >= 0)
+  clicks INTEGER NOT NULL DEFAULT 0 CHECK (clicks >= 0),
+  upvotes INTEGER NOT NULL DEFAULT 0 CHECK (upvotes >= 0),
+  downvotes INTEGER NOT NULL DEFAULT 0 CHECK (downvotes >= 0)
 );
 
 CREATE INDEX IF NOT EXISTS entries_status_category_added
