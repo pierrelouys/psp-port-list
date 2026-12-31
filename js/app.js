@@ -9,6 +9,7 @@
   const TILE_BATCH_SIZE = 18;
   const FEATURED_CATEGORIES = ["tier1", "tier2", "tier3"];
   const COLLAPSED_CATEGORY = "abandoned";
+  const UNRANKED_CATEGORIES = ["wip", "wip_recreations", "abandoned"];
 
   // Sort menu: label -> the value an entry is sorted by.
   const SORTS = [
@@ -58,7 +59,9 @@
   const placeholder = (tag, textContent) => el(tag, { className: "highlight-loading", textContent });
 
   function renderTopClicks(entries) {
-    const top = [...entries]
+    // Unreleased projects cannot take a podium spot, however many clicks they have.
+    const top = entries
+      .filter((entry) => !UNRANKED_CATEGORIES.includes(entry.category))
       .sort((a, b) => clickCount(b) - clickCount(a) || compareStable(displayTitle(a), displayTitle(b)))
       .slice(0, 3);
 
